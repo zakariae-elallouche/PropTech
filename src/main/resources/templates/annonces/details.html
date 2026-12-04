@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche du brouillon · PropTech</title>
+  <link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container bar-content">
+      <strong class="brand"><span class="buildings" aria-hidden="true"></span>PropTech</strong>
+      <span class="workspace">Espace agent immobilier</span>
+    </div>
+  </header>
+  <main class="container">
+    <p class="trail">Commercialisation <span aria-hidden="true">/</span> <a th:href="@{/annonces/mes-brouillons}">Mes brouillons</a></p>
+    <h1>Fiche du brouillon</h1>
+    <p class="demo-note" th:text="|${annonce.bien.reference} · ${annonce.bien.ville}|"></p>
+    <div class="layout">
+      <section class="card detail" aria-labelledby="listing-title">
+        <span class="badge" th:text="${annonce.statut}"></span>
+        <h2 id="listing-title" th:text="${annonce.titre}"></h2>
+        <dl>
+          <dt>Bien immobilier</dt><dd th:text="${annonce.bien.titre}"></dd>
+          <dt>Conditions de location</dt>
+          <dd th:text="${#strings.isEmpty(#strings.trim(annonce.conditions)) ? 'À renseigner' : annonce.conditions}"></dd>
+          <dt>Loyer mensuel</dt><dd th:text="${annonce.loyer == null ? 'À renseigner' : #numbers.formatDecimal(annonce.loyer, 1, 'WHITESPACE', 2, 'COMMA') + ' DH'}"></dd>
+          <dt>Charges mensuelles</dt><dd th:text="${annonce.charges == null ? 'À renseigner' : #numbers.formatDecimal(annonce.charges, 1, 'WHITESPACE', 2, 'COMMA') + ' DH'}"></dd>
+          <dt>Disponible à partir du</dt>
+          <dd th:text="${annonce.dateDisponibilite == null ? 'À renseigner' : #temporals.format(annonce.dateDisponibilite, 'dd/MM/yyyy')}"></dd>
+        </dl>
+        <a class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
+      </section>
+      <aside class="card progress-panel" aria-labelledby="progress-title">
+        <div class="progress-head">
+          <h2 id="progress-title">Complétude du brouillon</h2>
+          <p id="summary" th:text="|${score} sur 6 renseignés|"></p>
+          <progress id="progress" max="6" th:value="${score}" aria-labelledby="summary"></progress>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

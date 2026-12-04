@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes brouillons · PropTech</title>
+  <link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+</head>
+<body>
+  <header class="topbar"><div class="container bar-content">
+    <strong class="brand"><span class="buildings" aria-hidden="true"></span>PropTech</strong>
+    <span class="workspace">Espace agent immobilier</span>
+  </div></header>
+  <main class="container">
+    <p class="trail">Commercialisation / Annonces</p>
+    <h1>Mes brouillons</h1>
+    <p><a th:href="@{/annonces/nouveau}">Créer une annonce</a></p>
+    <section class="card detail" aria-label="Liste des brouillons">
+      <p th:if="${#lists.isEmpty(brouillons)}">Vous n’avez aucun brouillon.</p>
+      <ul th:unless="${#lists.isEmpty(brouillons)}">
+        <li th:each="annonce : ${brouillons}">
+          <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+          <span th:text="${annonce.bien.reference}"></span>
+          <a class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
