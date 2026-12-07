@@ -1,30 +1,23 @@
 package ma.ensaj.proptech;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import javax.sql.DataSource;
 
 import java.sql.Connection;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@ma.ensaj.proptech.testsupport.InfrastructureExterneTest
+@SpringBootTest
 class OracleConnectionTest {
+
+    @Autowired
+    private DataSource dataSource;
 
     @Test
     void testConnection() throws Exception {
-
-        DriverManagerDataSource dataSource =
-                new DriverManagerDataSource();
-
-        dataSource.setDriverClassName(
-                "oracle.jdbc.OracleDriver");
-
-        dataSource.setUrl(
-                "jdbc:oracle:thin:@//localhost:1522/XEPDB1");
-
-        dataSource.setUsername("proptech");
-
-        dataSource.setPassword(
-                System.getenv("ORACLE_PASSWORD"));
 
         try (Connection connection =
                      dataSource.getConnection()) {

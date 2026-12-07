@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ma.ensaj.proptech.testsupport.InfrastructureExterneTest
 @SpringBootTest
 @Transactional
 class JwtAuthenticationTest {
