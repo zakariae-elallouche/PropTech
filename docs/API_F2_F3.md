@@ -19,6 +19,7 @@ Les créneaux sont personnels à l'agent authentifié.
 | GET | /api/annonces/{id} | 200 | Mon brouillon autorisé |
 | POST | /api/annonces | 201 + Location | Créer un brouillon |
 | PUT | /api/annonces/{id} | 200 | Remplacer les champs éditables d'un brouillon |
+| GET | /api/creneaux-agents/periode?debut=2027-01-04T00:00&fin=2027-01-11T00:00 | 200 | Tableau de mes créneaux recoupant la période |
 | GET | /api/creneaux-agents?page=0&taille=20 | 200 | Mes créneaux |
 | POST | /api/creneaux-agents | 201 | Ajouter un créneau sans chevauchement |
 
@@ -63,3 +64,17 @@ POST /annonces et /annonces/{id}/modifier : sauvegarde avec CSRF natif Spring Se
 Le sélecteur de biens est paginé par 100 ; changer de page recharge le formulaire,
 ce qui est indiqué sur les liens. Le service revalide toujours le bien envoyé.
 Le prototype brouillon-demo.html est conservé sans route métier : il n'enregistre rien.
+
+## Calendrier et période
+GET /creneaux-agents accepte `semaine` (date ISO, semaine du lundi au dimanche).
+La grille présente les horaires découpés par jour ; la liste paginée conserve les horaires complets.
+Le formulaire utilise le CSRF commun. Une création depuis le calendrier redirige vers la semaine du début du créneau.
+
+GET /api/creneaux-agents/periode exige le JWT et deux dates-heures locales ISO.
+Les bornes forment un intervalle [debut, fin) strictement croissant (400 sinon).
+Le service résout l’agent via UtilisateurCourant. La réponse est un tableau trié par début puis id,
+vide si aucun créneau ne recoupe la période. Exemple pour un créneau commençant avant la période :
+
+```json
+[{"id":12,"debut":"2027-01-03T22:00:00","fin":"2027-01-04T01:00:00"}]
+```

@@ -1,5 +1,7 @@
 package ma.ensaj.proptech.service;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import jakarta.validation.*;
 import lombok.RequiredArgsConstructor;
 import ma.ensaj.proptech.dto.request.CreneauAgentFormulaire;
@@ -41,6 +43,14 @@ public class CreneauAgentService {
         creneau.setFin(formulaire.getFin());
         creneau.setAgent(agent);
         return mapper.toResponse(creneaux.save(creneau));
+    }
+
+    public List<CreneauAgentResponse> consulterPeriode(LocalDateTime debut, LocalDateTime fin) {
+        var agent = courant.exigerAgent();
+        if (debut == null || fin == null || !debut.isBefore(fin)) {
+            throw new IllegalArgumentException("Le début de la période doit précéder la fin.");
+        }
+        return creneaux.chercherSurPeriode(agent.getId(), debut, fin).stream().map(mapper::toResponse).toList();
     }
 
     public Page<CreneauAgentResponse> consulter(int page, int taille) {

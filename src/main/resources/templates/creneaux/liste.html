@@ -1,14 +1,36 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mes créneaux · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}"></head>
+  <title>Mes créneaux · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+  <link rel="stylesheet" th:href="@{/css/creneaux.css}">
+  <script defer th:src="@{/js/creneaux.js}"></script>
+</head>
 <body>
 <header class="topbar"><div class="container bar-content"><strong class="brand">PropTech</strong><span>Espace agent immobilier</span></div></header>
 <main class="container">
   <p class="trail"><a th:href="@{/annonces}">Mes annonces</a> / Créneaux</p><h1>Mes créneaux</h1>
   <p class="demo-note">Les créneaux adjacents sont autorisés. Les horaires sont ceux de l’agence.</p>
+  <section aria-labelledby="semaine">
+    <h2 id="semaine" th:text="|Du ${#temporals.format(lundi, 'dd/MM/yyyy')} au ${#temporals.format(lundi.plusDays(6), 'dd/MM/yyyy')}|"></h2>
+    <nav aria-label="Navigation hebdomadaire">
+      <a th:href="@{/creneaux-agents(semaine=${lundi.minusWeeks(1)})}">Semaine précédente</a>
+      <a th:href="@{/creneaux-agents}">Cette semaine</a>
+      <a th:href="@{/creneaux-agents(semaine=${lundi.plusWeeks(1)})}">Semaine suivante</a>
+    </nav>
+    <div class="semaine">
+      <article th:each="jour, position : ${jours}">
+        <h3 th:text="${ {'Lun','Mar','Mer','Jeu','Ven','Sam','Dim'}[position.index] }"></h3>
+        <time th:datetime="${jour.key}" th:text="${#temporals.format(jour.key, 'dd/MM')}"></time>
+        <ul th:unless="${jour.value.empty}">
+          <li th:each="horaire : ${jour.value}" th:text="${horaire}"></li>
+        </ul>
+        <p th:if="${jour.value.empty}">Aucun créneau</p>
+        <a href="#ajout" th:attr="data-jour=${jour.key},aria-label=|Ajouter un créneau le ${jour.key}|">Ajouter</a>
+      </article>
+    </div>
+  </section>
   <div class="layout">
-    <form class="card" method="post" th:action="@{/creneaux-agents}" th:object="${formulaire}">
+    <form id="ajout" class="card" method="post" th:action="@{/creneaux-agents(semaine=${lundi},page=${pagination.number},taille=${taille})}" th:object="${formulaire}">
       <h2>Ajouter un créneau</h2><p role="alert" th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}"></p>
       <label for="debut">Début</label><input th:field="*{debut}" type="datetime-local" required aria-describedby="erreur-debut">
       <p id="erreur-debut" th:errors="*{debut}"></p>
@@ -20,8 +42,8 @@
       <p th:if="${pagination.empty}">Aucun créneau enregistré.</p>
       <ul><li th:each="creneau : ${pagination.content}" th:text="|${#temporals.format(creneau.debut, 'dd/MM/yyyy HH:mm')} — ${#temporals.format(creneau.fin, 'dd/MM/yyyy HH:mm')}|"></li></ul>
       <nav aria-label="Pagination">
-        <a th:if="${pagination.hasPrevious()}" th:href="@{/creneaux-agents(page=${pagination.number - 1},taille=${pagination.size})}">Précédent</a>
-        <a th:if="${pagination.hasNext()}" th:href="@{/creneaux-agents(page=${pagination.number + 1},taille=${pagination.size})}">Suivant</a>
+        <a th:if="${pagination.hasPrevious()}" th:href="@{/creneaux-agents(page=${pagination.number - 1},taille=${taille},semaine=${lundi})}">Précédent</a>
+        <a th:if="${pagination.hasNext()}" th:href="@{/creneaux-agents(page=${pagination.number + 1},taille=${taille},semaine=${lundi})}">Suivant</a>
       </nav>
     </section>
   </div>

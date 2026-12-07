@@ -27,6 +27,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.spring6.view.ThymeleafViewResolver;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import static org.hamcrest.Matchers.containsString;
+import java.time.LocalDateTime;
 import java.util.*;
 import static ma.ensaj.proptech.testsupport.MetierFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -252,5 +254,77 @@ class F2WebTest {
                 .param("debut", "2027-01-05T10:00").param("fin", "2027-01-05T11:00"))
                 .andExpect(view().name("creneaux/liste"))
                 .andExpect(model().attributeHasErrors("formulaire"));
+    }
+
+    @Test void calendrierDecoupeLeCreneauEntreDeuxSemaines() throws Exception {
+        var lundi = LocalDateTime.of(2027, 1, 11, 0, 0);
+        var plage = new CreneauAgent();
+        plage.setDebut(lundi.minusHours(2));
+        plage.setFin(lundi.plusDays(1).plusHours(1));
+        var repo = contexte.getBean(CreneauAgentRepository.class);
+        when(repo.chercherSurPeriode(7L, lundi.minusWeeks(1), lundi)).thenReturn(List.of(plage));
+        when(repo.chercherSurPeriode(7L, lundi, lundi.plusWeeks(1))).thenReturn(List.of(plage));
+
+        var page = new PageImpl<>(List.of(plage), PageRequest.of(1, 20), 45);
+        when(repo.findByAgent_IdOrderByDebutAscIdAsc(eq(7L), any())).thenReturn(page);
+        mvc.perform(get("/creneaux-agents").with(user(agent.getEmail()))
+                        .param("semaine", "2027-01-10").param("page", "1"))
+                .andExpect(content().string(containsString("22:00 – 24:00")))
+                .andExpect(content().string(containsString("data-jour=\"2027-01-10\"")))
+                .andExpect(content().string(containsString("page=2")))
+                .andExpect(content().string(containsString("page=0")));
+        mvc.perform(get("/creneaux-agents").with(user(agent.getEmail())).param("semaine", "2027-01-11"))
+                .andExpect(content().string(containsString("00:00 – 24:00")))
+                .andExpect(content().string(containsString("00:00 – 01:00")))
+                .andExpect(content().string(containsString("semaine=2027-01-18")))
+                .andExpect(content().string(containsString("semaine=2027-01-04")));
+    }
+
+    @Test void creationDepuisCalendrierEtRetourApresErreur() throws Exception {
+        var repo = contexte.getBean(CreneauAgentRepository.class);
+        var saisie = post("/creneaux-agents").with(user(agent.getEmail())).with(csrf())
+                .param("semaine", "2027-01-03").param("debut", "2027-01-05T10:00")
+                .param("fin", "2027-01-05T11:00").param("agentId", "999");
+        mvc.perform(saisie).andExpect(redirectedUrl("/creneaux-agents?semaine=2027-01-04"));
+        verify(repo).save(argThat(c -> c.getAgent() == agent));
+        when(repo.existsByAgent_IdAndDebutLessThanAndFinGreaterThan(eq(7L), any(), any())).thenReturn(true);
+        mvc.perform(saisie).andExpect(model().attributeHasErrors("formulaire"))
+                .andExpect(content().string(containsString("Du 28/12/2026 au 03/01/2027")))
+                .andExpect(content().string(containsString("chevauche")))
+                .andExpect(content().string(containsString("2027-01-05T10:00")));
+        mvc.perform(post("/creneaux-agents").with(user(agent.getEmail())).with(csrf())
+                        .param("debut", "2027-01-05T12:00").param("fin", "2027-01-05T10:00"))
+                .andExpect(model().attributeHasFieldErrors("formulaire", "periodeOrdonnee"));
+        verify(repo, times(1)).save(any());
+    }
+
+    @Test void apiPeriodeLimiteeAuCompteDuJeton() throws Exception {
+        var lundi = LocalDateTime.of(2027, 1, 4, 0, 0);
+        var autre = utilisateur(8L, "AGENT");
+        var repo = contexte.getBean(CreneauAgentRepository.class);
+        var c = new CreneauAgent();
+        c.setId(42L);
+        c.setDebut(lundi.minusHours(1));
+        c.setFin(lundi.plusHours(1));
+        when(repo.chercherSurPeriode(7L, lundi, lundi.plusWeeks(1))).thenReturn(List.of(c));
+        when(contexte.getBean(UtilisateurRepository.class).findByEmail(autre.getEmail())).thenReturn(Optional.of(autre));
+        var requete = get("/api/creneaux-agents/periode").param("debut", lundi.toString())
+                .param("fin", lundi.plusWeeks(1).toString()).param("agentId", "7");
+        mvc.perform(requete).andExpect(status().isUnauthorized());
+        mvc.perform(requete.with(jwt().jwt(j -> j.subject(agent.getEmail()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(42))
+                .andExpect(jsonPath("$[0].agent").doesNotExist());
+        mvc.perform(requete.with(jwt().jwt(j -> j.subject(autre.getEmail()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        verify(repo).chercherSurPeriode(8L, lundi, lundi.plusWeeks(1));
+        autre.setActif(false);
+        mvc.perform(requete).andExpect(status().isForbidden());
+    }
+
+    @Test void apiPeriodeRefuseBornesInvalides() throws Exception {
+        var req = get("/api/creneaux-agents/periode").with(jwt().jwt(j -> j.subject(agent.getEmail())))
+                .param("debut", "2027-01-05T12:00");
+        mvc.perform(req).andExpect(status().isBadRequest());
+        mvc.perform(req.param("fin", "2027-01-05T11:00")).andExpect(status().isBadRequest());
     }
 }

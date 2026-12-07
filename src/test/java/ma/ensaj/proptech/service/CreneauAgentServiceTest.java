@@ -88,4 +88,17 @@ class CreneauAgentServiceTest {
         service.creer(periode(0, 60));
         verify(creneaux).existsByAgent_IdAndDebutLessThanAndFinGreaterThan(8L, dixHeures.plusHours(1), dixHeures);
     }
+
+    @Test void refusePeriodeInvalideAvantLecture() {
+        assertThrows(IllegalArgumentException.class, () -> service.consulterPeriode(null, dixHeures));
+        assertThrows(IllegalArgumentException.class, () -> service.consulterPeriode(dixHeures, dixHeures));
+        verifyNoInteractions(creneaux);
+    }
+
+    @Test void periodeExigeUnAgentAutorise() {
+        when(courant.exigerAgent()).thenThrow(new AccessDeniedException("Compte non autorisé"));
+        assertThrows(AccessDeniedException.class,
+                () -> service.consulterPeriode(dixHeures, dixHeures.plusDays(7)));
+        verifyNoInteractions(creneaux);
+    }
 }
