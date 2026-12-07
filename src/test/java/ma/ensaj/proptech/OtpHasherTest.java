@@ -1,0 +1,36 @@
+package ma.ensaj.proptech;
+
+import ma.ensaj.proptech.security.OtpHasher;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest
+class OtpHasherTest {
+
+    @Autowired
+    private OtpHasher otpHasher;
+
+    @Test
+    void testOtpHash() {
+
+        String hash = otpHasher.hash(1L, "123456");
+
+        assertNotEquals("123456", hash);
+
+        assertTrue(
+            otpHasher.matches(1L, "123456", hash)
+        );
+
+        assertFalse(
+            otpHasher.matches(1L, "654321", hash)
+        );
+
+        assertFalse(
+            otpHasher.matches(2L, "123456", hash)
+        );
+    }
+}
