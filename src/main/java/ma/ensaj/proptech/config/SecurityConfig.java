@@ -2,20 +2,29 @@ package ma.ensaj.proptech.config;
 
 import ma.ensaj.proptech.security.CustomUserDetailsService;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.*;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.*;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+
 import org.springframework.security.web.SecurityFilterChain;
+
+import ma.ensaj.proptech.security.CustomOidcUserService;
+
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
 @Configuration
 @EnableWebSecurity
@@ -35,7 +44,6 @@ public class SecurityConfig {
         return provider;
     }
 
-
     @Bean
     public AuthenticationManager authenticationManager(
             DaoAuthenticationProvider provider) {
@@ -43,27 +51,102 @@ public class SecurityConfig {
         return new ProviderManager(provider);
     }
 
-
     @Bean
-    public SecurityFilterChain securityFilterChain(
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+
+        JwtGrantedAuthoritiesConverter authoritiesConverter =
+            new JwtGrantedAuthoritiesConverter();
+
+        authoritiesConverter.setAuthoritiesClaimName("roles");
+        authoritiesConverter.setAuthorityPrefix("");
+
+        JwtAuthenticationConverter converter =
+            new JwtAuthenticationConverter();
+
+        converter.setJwtGrantedAuthoritiesConverter(
+            authoritiesConverter
+        );
+
+        return converter;
+    }
+
+    // REST API
+    @Bean
+    @Order(1)
+    public SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
-            AuthenticationManager authenticationManager)
+            JwtAuthenticationConverter converter)
             throws Exception {
 
         http
-            .authenticationManager(authenticationManager)
+            .securityMatcher("/api/**")
+
+            .csrf(csrf -> csrf.disable())
+
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
+            )
 
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/css/**",
-                    "/js/**",
-                    "/images/**"
+                    HttpMethod.POST,
+                    "/api/auth/login"
                 ).permitAll()
 
                 .anyRequest().authenticated()
             )
 
-            .formLogin(Customizer.withDefaults());
+            .oauth2ResourceServer(oauth -> oauth
+                .jwt(jwt -> jwt
+                    .jwtAuthenticationConverter(converter)
+                )
+            );
+
+        return http.build();
+    }
+
+    // MVC
+    @Bean
+    @Order(2)
+    public SecurityFilterChain mvcSecurityFilterChain(
+            HttpSecurity http,
+            DaoAuthenticationProvider authenticationProvider,
+            CustomOidcUserService customOidcUserService)
+            throws Exception {
+
+        http
+            .authenticationProvider(authenticationProvider)
+
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/css/**",
+                    "/js/**",
+                    "/images/**",
+                    "/oauth2/**",
+                    "/login/**"
+                ).permitAll()
+
+                .anyRequest().authenticated()
+            )
+
+            .formLogin(Customizer.withDefaults())
+
+            .oauth2Login(oauth2 -> oauth2
+                .userInfoEndpoint(userInfo -> userInfo
+                    .oidcUserService(customOidcUserService)
+                )
+
+                .failureHandler((request, response, exception) -> {
+
+                    System.err.println(
+                        "OAuth2 Error: " + exception.getMessage()
+                    );
+
+                    response.sendRedirect("/login?error");
+                })
+            );
 
         return http.build();
     }

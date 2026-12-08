@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
+//JpaRepository<Role, Long> : entite Role, type Long
 public interface RoleRepository
         extends JpaRepository<Role, Long> {
 
