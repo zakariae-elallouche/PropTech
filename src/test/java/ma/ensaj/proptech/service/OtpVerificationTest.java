@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.service;
 
 import ma.ensaj.proptech.entity.ChallengeOtp;
 import ma.ensaj.proptech.entity.Utilisateur;

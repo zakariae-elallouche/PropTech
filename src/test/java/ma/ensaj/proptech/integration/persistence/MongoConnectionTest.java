@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.integration.persistence;
 
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;

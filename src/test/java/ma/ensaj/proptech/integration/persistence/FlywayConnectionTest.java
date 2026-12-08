@@ -1,14 +1,14 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.integration.persistence;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-class FlywayMigrationTest {
+class FlywayConnectionTest {
 
     @Test
-    void testMigration() {
+    void testFlyway() {
 
         Flyway flyway = Flyway.configure()
                 .dataSource(
@@ -19,8 +19,8 @@ class FlywayMigrationTest {
                 .locations("classpath:db/migration")
                 .load();
 
-        assertDoesNotThrow(() -> flyway.migrate());
+        assertDoesNotThrow(() -> flyway.info());
 
-        System.out.println("Migrations executees !");
+        System.out.println("Connexion Flyway reussie !");
     }
 }

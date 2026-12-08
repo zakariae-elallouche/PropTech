@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.integration.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;

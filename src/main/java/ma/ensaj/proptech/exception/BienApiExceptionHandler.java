@@ -2,13 +2,16 @@ package ma.ensaj.proptech.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import ma.ensaj.proptech.controller.api.BienApiController;
+import ma.ensaj.proptech.controller.api.AffectationAgentBienApiController;
 
-@RestControllerAdvice(
-    assignableTypes = BienApiController.class
-)
+@RestControllerAdvice(assignableTypes = {
+    BienApiController.class,
+    AffectationAgentBienApiController.class
+})
 public class BienApiExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -21,11 +24,8 @@ public class BienApiExceptionHandler {
         );
     }
 
-
-    @ExceptionHandler(
-        ReferenceBienAlreadyExistsException.class
-    )
-    public ProblemDetail handleDuplicate(
+    @ExceptionHandler(ReferenceBienAlreadyExistsException.class)
+    public ProblemDetail handleDuplicateReference(
             ReferenceBienAlreadyExistsException ex) {
 
         return ProblemDetail.forStatusAndDetail(
@@ -34,9 +34,8 @@ public class BienApiExceptionHandler {
         );
     }
 
-
     @ExceptionHandler(OperationMetierException.class)
-    public ProblemDetail handleOperation(
+    public ProblemDetail handleOperationMetier(
             OperationMetierException ex) {
 
         return ProblemDetail.forStatusAndDetail(

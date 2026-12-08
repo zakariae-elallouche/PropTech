@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.security;
 
 import ma.ensaj.proptech.security.OtpHasher;
 

@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.controller.api;
 
 import java.math.BigDecimal;
 

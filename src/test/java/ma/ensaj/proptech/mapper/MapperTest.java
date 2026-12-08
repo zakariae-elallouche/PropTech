@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.mapper;
 
 import ma.ensaj.proptech.entity.*;
 import ma.ensaj.proptech.mapper.*;

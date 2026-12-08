@@ -1,4 +1,4 @@
-package ma.ensaj.proptech;
+package ma.ensaj.proptech.repository.jpa;
 
 import ma.ensaj.proptech.repository.jpa.RoleRepository;
 import ma.ensaj.proptech.repository.jpa.UtilisateurRepository;
