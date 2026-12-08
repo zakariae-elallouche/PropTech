@@ -35,8 +35,6 @@ public interface ChallengeOtpRepository
             Long versionContratId
         );
     
-    //  Il garantit que les transactions utilisant ce mécanisme ne peuvent 
-    // pas effectuer simultanément la vérification et la consommation du même OTP.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM ChallengeOtp c WHERE c.id = :id")
     Optional<ChallengeOtp> findByIdForUpdate(
