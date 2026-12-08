@@ -72,6 +72,15 @@ dd { margin: .15rem 0 1rem; padding-bottom: .7rem; border-bottom: 1px solid var(
   footer button { width: 100%; }
 }
 
+.navigation-espace { background:#122b40;color:white;padding:1.1rem;display:flex;flex-wrap:wrap;align-content:start;gap:.35rem; }
+.navigation-espace strong {display:block;width:100%;padding:.7rem;font-size:1.3rem}
+.navigation-espace a {color:#eef6f5;text-decoration:none;padding:.7rem;border-radius:.45rem}
+.navigation-espace a:hover,.navigation-espace a:focus-visible {background:#23566a}
+.kanban,.indicateurs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-bottom:2rem}
+.kanban section {background:#e9f1f3;padding:.85rem;border-radius:.65rem;min-height:9rem}
+.kanban article {margin:.6rem 0;padding:1rem} .kanban form,.actions form {padding:.5rem 0}
+.indicateurs strong {display:block;font-size:2.1rem;color:var(--navy)} .historique {white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:1100px){body:has(.navigation-espace){padding-left:13rem}.navigation-espace{position:fixed;inset:0 auto 0 0;width:13rem;flex-direction:column;overflow:auto}}
 .avis { border-left: .35rem solid; border-radius: .4rem; padding: 1rem; font-weight: 650; }
 .avis.refus { color: #78251c; background: #fff0eb; }
 .avis.succes { color: #155d45; background: #e2f6ec; }

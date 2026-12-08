@@ -5,7 +5,7 @@
   <link rel="stylesheet" th:href="@{/css/creneaux.css}">
   <script defer th:src="@{/js/creneaux.js}"></script>
 </head>
-<body>
+<body><nav th:replace="~{espace/navigation :: menu}"></nav>
 <header class="topbar"><div class="container bar-content"><strong class="brand">PropTech</strong><span>Espace agent immobilier</span></div></header>
 <main class="container">
   <p class="trail"><a th:href="@{/annonces}">Mes annonces</a> / Créneaux</p><h1>Mes créneaux</h1>
@@ -47,6 +47,7 @@
       </nav>
     </section>
   </div>
+<section class="card detail" th:if="${visitesConfirmees != null}"><h2>Visites confirmées de la semaine</h2><p th:if="${visitesConfirmees.empty}">Aucune visite confirmée.</p><p th:each="v:${visitesConfirmees}" th:text="|${#temporals.format(v.debut,'dd/MM HH:mm')} – ${#temporals.format(v.fin,'dd/MM HH:mm')} · ${v.titreAnnonce}|"></p><a th:href="@{/visites}">Gérer mes visites</a></section>
 </main>
 </body>
 </html>

@@ -9,7 +9,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.dao.*;
 
 /** Scoped to the migrated controllers; the identity API is not changed. */
-@RestControllerAdvice(assignableTypes = {AnnonceApiController.class, CreneauAgentApiController.class})
+@RestControllerAdvice(assignableTypes = {AnnonceApiController.class, CreneauAgentApiController.class, VisiteApiController.class, CandidatureApiController.class})
 public class F2ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail introuvable(ResourceNotFoundException e) {

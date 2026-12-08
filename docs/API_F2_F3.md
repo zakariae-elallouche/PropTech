@@ -128,3 +128,35 @@ vide si aucun créneau ne recoupe la période. Exemple pour un créneau commenç
 ```json
 [{"id":12,"debut":"2027-01-03T22:00:00","fin":"2027-01-04T01:00:00"}]
 ```
+
+## Visites
+
+La session MVC utilise CSRF pour chaque formulaire POST. L’API utilise le JWT commun. L’identité de l’appelant provient du principal authentifié.
+
+| Méthode et URL | Entrée | Réponse |
+|---|---|---|
+| GET /api/visites | page, taille | Page des visites autorisées |
+| GET /api/visites/{id} | — | Fiche privée de la visite |
+| GET /api/visites/disponibilites | annonceId, jour (AAAA-MM-JJ) | Intervalles libres du jour |
+| POST /api/visites | annonceId, debut, fin (date et heure locales ISO) | 201, visite DEMANDEE |
+| POST /api/visites/{id}/confirmer ou /refuser | Sans corps | 200, décision de l’agent |
+| POST /api/visites/{id}/annuler | Sans corps | 200, annulation avant le début |
+| POST /api/visites/{id}/resultat | resultat | 200, visite REALISEE après la fin |
+
+Un intervalle inclut son début et exclut sa fin. Une demande doit tenir dans un créneau. Plusieurs demandes peuvent attendre une décision. Une confirmation concurrente incompatible est refusée après acquisition des verrous Oracle sur le bien et l’agent.
+
+## Candidatures et justificatifs
+
+| Méthode et URL | Entrée | Réponse |
+|---|---|---|
+| GET /api/candidatures | page, taille | Page des dossiers autorisés |
+| POST /api/candidatures | annonceId, commentaire facultatif | 201, dossier SOUMISE |
+| GET /api/candidatures/{id} | — | Fiche et historique partagé |
+| POST /api/candidatures/{id}/decision | statut, commentaire facultatif | 200, décision et suivi |
+| GET /api/candidatures/{id}/pieces | — | Métadonnées privées |
+| POST /api/candidatures/{id}/pieces | multipart/form-data, champ fichier (PDF ≤ 1 Mio) | 201 |
+| GET /api/candidatures/{id}/pieces/{piece} | — | Téléchargement privé |
+
+Le candidat consulte son propre dossier. La décision appartient à l’agent créateur de l’annonce toujours affecté au bien. Les dossiers passent de SOUMISE à EN_ETUDE, puis à ACCEPTEE ou REFUSEE. Les notes sont visibles du candidat. Le serveur refuse les doublons et contrôle chaque transition, y compris après glisser-déposer.
+
+Les commandes peuvent retourner 400 (saisie), 401 (JWT absent ou invalide), 403 (rôle), 404 (ressource inaccessible), 409 (conflit métier) ou 503 (Outbox ou stockage privé indisponible). Les écritures F3 exigent la table décrite dans [la proposition commune](PROPOSITION_OUTBOX_F3.md).

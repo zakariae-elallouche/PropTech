@@ -26,9 +26,22 @@ public class UtilisateurCourant {
 
     @Transactional(readOnly = true)
     public void exigerLecteurCatalogue() {
+        exigerParticipantVisites();
+    }
+
+    @Transactional(readOnly = true)
+    public Utilisateur exigerParticipantVisites() {
         var u = utilisateurAuthentifie();
         if (!u.isActif() || u.getRole() == null || !java.util.Set.of("AGENT", "CANDIDAT").contains(u.getRole().getNom()))
-            throw new AccessDeniedException("Catalogue réservé aux candidats et agents actifs.");
+            throw new AccessDeniedException("Accès réservé aux candidats et agents actifs.");
+        return u;
+    }
+
+    @Transactional(readOnly=true)
+    public Utilisateur exigerCandidat() {
+        var u=exigerParticipantVisites();
+        if (!"CANDIDAT".equals(u.getRole().getNom())) throw new AccessDeniedException("Accès réservé au candidat.");
+        return u;
     }
 
     private Utilisateur utilisateurAuthentifie() {

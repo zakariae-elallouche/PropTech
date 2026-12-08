@@ -18,6 +18,8 @@ public interface CreneauAgentRepository extends JpaRepository<CreneauAgent, Long
     List<CreneauAgent> chercherSurPeriode(@Param("agentId") Long agentId,
             @Param("debut") LocalDateTime debut, @Param("fin") LocalDateTime fin);
 
+    boolean existsByAgent_IdAndDebutLessThanEqualAndFinGreaterThanEqual(Long agentId, LocalDateTime debut, LocalDateTime fin);
+
     boolean existsByAgent_IdAndDebutLessThanAndFinGreaterThan(
             Long agentId, LocalDateTime nouvelleFin, LocalDateTime nouveauDebut);
 }

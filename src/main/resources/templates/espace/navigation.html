@@ -1,0 +1,4 @@
+<nav xmlns:th="http://www.thymeleaf.org" th:fragment="menu" class="navigation-espace" aria-label="Navigation principale"><strong>PropTech</strong>
+<a th:if="${roleEspace == 'AGENT'}" th:href="@{/dashboard}">Tableau de bord</a><a th:if="${roleEspace == 'AGENT'}" th:href="@{/annonces/mes-annonces}">Mes annonces</a>
+<a th:href="@{/annonces/catalogue}">Catalogue immobilier</a><a th:if="${roleEspace == 'AGENT'}" th:href="@{/creneaux-agents}">Smart Calendar</a>
+<a th:href="@{/visites}">Mes visites</a><a th:href="@{/candidatures}" th:text="${roleEspace == 'AGENT' ? 'Pipeline des candidatures' : 'Mes candidatures'}"></a></nav>

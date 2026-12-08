@@ -5,7 +5,7 @@
   <title>Catalogue des locations · PropTech</title>
   <link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
 </head>
-<body>
+<body><nav th:replace="~{espace/navigation :: menu}"></nav>
 <header class="topbar"><div class="container bar-content"><strong class="brand">PropTech</strong><span>Locations</span></div></header>
 <main class="container">
   <h1>Catalogue des locations</h1>
@@ -38,7 +38,8 @@
         <p th:text="|Loyer : ${a.loyer} DH · Charges : ${a.charges} DH|"></p>
         <p th:text="|Disponible à partir du ${#temporals.format(a.dateDisponibilite,'dd/MM/yyyy')}|"></p>
         <details><summary>Conditions de location</summary><p th:text="${a.conditions}"></p></details>
-      </article>
+      <div th:if="${roleEspace == 'CANDIDAT'}"><a class="secondary" th:href="@{/visites/demander(annonceId=${a.id})}">Choisir une visite</a>
+<details><summary>Déposer une candidature</summary><form method="post" th:action="@{/candidatures}"><input type="hidden" name="annonceId" th:value="${a.id}"><label>Commentaire partagé avec l’agent<textarea name="commentaire" maxlength="2000"></textarea></label><button>Envoyer ma candidature</button></form></details></div></article>
     </div>
     <nav class="onglets" aria-label="Pagination">
       <a th:if="${pagination.hasPrevious()}" th:href="@{/annonces/catalogue(page=${pagination.number-1},taille=${pagination.size},ville=${filtre.ville},type=${filtre.type},budget=${filtre.budget},surface=${filtre.surface},date=${filtre.date})}">Précédent</a>

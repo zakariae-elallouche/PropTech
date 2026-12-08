@@ -38,6 +38,10 @@ public interface AnnonceRepository extends JpaRepository<Annonce, Long> {
             @Param("budget") java.math.BigDecimal budget, @Param("surface") java.math.BigDecimal surface,
             @Param("date") java.time.LocalDate date, Pageable pagination);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Annonce a where a.id=:id")
+    Optional<Annonce> verrouillerParId(@Param("id") Long id);
+
     Optional<Annonce> findByIdAndAgent_IdAndStatut(Long id, Long agentId, StatutAnnonce statut);
 
     Optional<Annonce> findByIdAndAgent_Id(Long id, Long agentId);
