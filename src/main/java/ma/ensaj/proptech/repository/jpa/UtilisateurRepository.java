@@ -15,6 +15,7 @@ public interface UtilisateurRepository
 
     Optional<Utilisateur> findByEmail(String email);
 
+    // usage et cout Diff
     boolean existsByEmail(String email);
     
     @Lock(LockModeType.PESSIMISTIC_WRITE)
