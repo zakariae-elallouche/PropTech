@@ -19,6 +19,19 @@ public class UtilisateurCourant {
 
     @Transactional(readOnly = true)
     public Utilisateur exigerAgent() {
+        var utilisateur = utilisateurAuthentifie();
+        verifierAgent(utilisateur);
+        return utilisateur;
+    }
+
+    @Transactional(readOnly = true)
+    public void exigerLecteurCatalogue() {
+        var u = utilisateurAuthentifie();
+        if (!u.isActif() || u.getRole() == null || !java.util.Set.of("AGENT", "CANDIDAT").contains(u.getRole().getNom()))
+            throw new AccessDeniedException("Catalogue réservé aux candidats et agents actifs.");
+    }
+
+    private Utilisateur utilisateurAuthentifie() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             throw new AccessDeniedException("Authentification requise.");
@@ -32,7 +45,6 @@ public class UtilisateurCourant {
             utilisateur = utilisateurs.findByEmail(auth.getName().trim().toLowerCase(Locale.ROOT))
                     .orElseThrow(() -> new AccessDeniedException("Compte inconnu."));
         }
-        verifierAgent(utilisateur);
         return utilisateur;
     }
 

@@ -1,9 +1,13 @@
 package ma.ensaj.proptech.controller.mvc;
 
 import jakarta.validation.Valid;
+import ma.ensaj.proptech.dto.request.FiltreCatalogue;
+import ma.ensaj.proptech.entity.StatutAnnonce;
 import lombok.RequiredArgsConstructor;
 import ma.ensaj.proptech.dto.request.AnnonceFormulaire;
 import ma.ensaj.proptech.mapper.AnnonceMapper;
+import ma.ensaj.proptech.exception.ConflitMetierException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ma.ensaj.proptech.service.AnnonceService;
 import org.springframework.beans.PropertyAccessException;
 import org.springframework.stereotype.Controller;
@@ -19,6 +23,7 @@ import java.math.BigDecimal;
 public class AnnonceController {
     private final AnnonceService annonces;
     private final AnnonceMapper mapper;
+    private final ma.ensaj.proptech.security.UtilisateurCourant courant;
 
     @InitBinder("formulaire")
     public void configurerSaisie(WebDataBinder binder) {
@@ -53,10 +58,30 @@ public class AnnonceController {
     @GetMapping({"", "/mes-brouillons"})
     public String mesBrouillons(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int taille, Model model) {
-        var resultats = annonces.listerMesBrouillons(page, taille);
-        model.addAttribute("brouillons", resultats.getContent());
+        return mesAnnonces(StatutAnnonce.BROUILLON, page, taille, model);
+    }
+
+    @GetMapping("/mes-annonces")
+    public String mesAnnonces(@RequestParam(defaultValue="BROUILLON") StatutAnnonce statut,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int taille, Model model) {
+        var resultats = annonces.listerMesAnnonces(statut, page, taille);
+        model.addAttribute("statut", statut);
+        model.addAttribute("etats", StatutAnnonce.values());
         model.addAttribute("pagination", resultats);
         return "annonces/mes-brouillons";
+    }
+
+    @GetMapping("/catalogue")
+    public String catalogue(@Valid @ModelAttribute("filtre") FiltreCatalogue filtre, BindingResult erreurs,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int taille, Model model,
+            jakarta.servlet.http.HttpServletResponse reponse) {
+        if (erreurs.hasErrors()) {
+            courant.exigerLecteurCatalogue();
+            reponse.setStatus(400);
+        } else {
+            model.addAttribute("pagination", annonces.catalogue(filtre, page, taille));
+        }
+        return "annonces/catalogue";
     }
 
     @GetMapping("/nouveau")
@@ -100,9 +125,31 @@ public class AnnonceController {
         return "annonces/formulaire";
     }
 
+    @PostMapping("/{id}/publier")
+    public String publier(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            annonces.publier(id);
+            flash.addFlashAttribute("succes", "Votre annonce a été publiée.");
+        } catch (ConflitMetierException e) {
+            flash.addFlashAttribute("refus", e.getMessage());
+        }
+        return "redirect:/annonces/" + id;
+    }
+
+    @PostMapping("/{id}/desactiver")
+    public String desactiver(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            annonces.desactiver(id);
+            flash.addFlashAttribute("succes", "Annonce désactivée. Elle a été retirée du catalogue.");
+        } catch (ConflitMetierException e) {
+            flash.addFlashAttribute("refus", e.getMessage());
+        }
+        return "redirect:/annonces/" + id;
+    }
+
     @GetMapping("/{id}")
     public String details(@PathVariable Long id, Model model) {
-        var annonce = annonces.consulterMonBrouillon(id);
+        var annonce = annonces.consulterMonAnnonce(id);
         model.addAttribute("annonce", annonce);
         model.addAttribute("score", annonce.completude());
         return "annonces/details";

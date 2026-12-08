@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fiche du brouillon · PropTech</title>
+  <title>Fiche de l’annonce · PropTech</title>
   <link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
 </head>
 <body>
@@ -11,8 +11,10 @@
     <span class="workspace">Espace agent immobilier</span>
   </div></header>
   <main class="container">
-    <p class="trail">Commercialisation <span aria-hidden="true">/</span> <a th:href="@{/annonces/mes-brouillons}">Mes brouillons</a></p>
-    <h1>Fiche du brouillon</h1><p class="demo-note" th:text="|${annonce.bien.reference} · ${annonce.bien.ville}|"></p>
+    <p class="trail">Commercialisation <span aria-hidden="true">/</span> <a th:href="@{/annonces/mes-annonces(statut=${annonce.statut})}">Mes annonces</a></p>
+    <h1>Fiche de l’annonce</h1><p class="demo-note" th:text="|${annonce.bien.reference} · ${annonce.bien.ville}|"></p>
+    <p class="avis succes" role="status" th:if="${succes}" th:text="${succes}"></p>
+    <p class="avis refus" role="alert" th:if="${refus}" th:text="${refus}"></p>
     <div class="layout">
       <section class="card detail" aria-labelledby="listing-title">
         <span class="badge" th:text="${annonce.statut}"></span><h2 id="listing-title" th:text="${annonce.titre}"></h2>
@@ -23,10 +25,24 @@
           <dt>Charges mensuelles</dt><dd th:text="${annonce.charges == null ? 'À renseigner' : #numbers.formatDecimal(annonce.charges, 1, 'WHITESPACE', 2, 'COMMA') + ' DH'}"></dd>
           <dt>Disponible à partir du</dt><dd th:text="${annonce.dateDisponibilite == null ? 'À renseigner' : #temporals.format(annonce.dateDisponibilite, 'dd/MM/yyyy')}"></dd>
         </dl>
-        <a class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
+        <details th:if="${annonce.statut.name() == 'BROUILLON'}">
+          <summary>Publier l’annonce</summary>
+          <form method="post" th:action="@{/annonces/{id}/publier(id=${annonce.id})}">
+            <p>Après publication, ce brouillon ne sera plus modifiable.</p>
+            <button type="submit">Confirmer la publication</button>
+          </form>
+        </details>
+        <details th:if="${annonce.statut.name() == 'PUBLIEE'}">
+          <summary>Désactiver l’annonce</summary>
+          <form method="post" th:action="@{/annonces/{id}/desactiver(id=${annonce.id})}">
+            <p>L’annonce sera retirée du catalogue. Sa fiche restera dans Mes annonces.</p>
+            <button type="submit">Confirmer la désactivation</button>
+          </form>
+        </details>
+        <a th:if="${annonce.statut.name() == 'BROUILLON'}" class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
       </section>
       <aside class="card progress-panel" aria-labelledby="progress-title"><div class="progress-head">
-        <h2 id="progress-title">Complétude du brouillon</h2><p id="summary" th:text="|${score} sur 6 renseignés|"></p>
+        <h2 id="progress-title">Complétude de l’annonce</h2><p id="summary" th:text="|${score} sur 6 renseignés|"></p>
         <progress id="progress" max="6" th:value="${score}" aria-labelledby="summary"></progress>
       </div></aside>
     </div>

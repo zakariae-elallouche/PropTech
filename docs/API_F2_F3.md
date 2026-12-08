@@ -1,7 +1,6 @@
 # Contrat des endpoints migrés
 
-Le périmètre ne comprend que les brouillons et les créneaux. Visites, candidatures,
-publication, pièces et recherche publique ne sont pas exposées par cette migration.
+Le périmètre couvre la gestion des annonces, le catalogue filtré et les créneaux personnels.
 
 ## Identité et droits
 API : Bearer JWT, chaîne officielle `/api/**`. MVC : session Spring Security et CSRF.
@@ -16,8 +15,12 @@ Les créneaux sont personnels à l'agent authentifié.
 | Méthode | Route | Succès | Description |
 |---|---|---|---|
 | GET | /api/annonces?page=0&taille=20 | 200 | Mes brouillons autorisés |
-| GET | /api/annonces/{id} | 200 | Mon brouillon autorisé |
+| GET | /api/annonces/mes-annonces?statut=PUBLIEE | 200 | Annonces du créateur avec affectation active, par statut |
+| GET | /api/annonces/catalogue | 200 | Locations publiées et disponibles, filtres combinables |
+| POST | /api/annonces/{id}/desactiver | 200 | Sans corps. Renvoie la même annonce au statut DESACTIVEE |
+| GET | /api/annonces/{id} | 200 | Ma fiche autorisée, y compris après publication |
 | POST | /api/annonces | 201 + Location | Créer un brouillon |
+| POST | /api/annonces/{id}/publier | 200 | Publier le brouillon, sans corps ; renvoie le même id et le statut PUBLIEE |
 | PUT | /api/annonces/{id} | 200 | Remplacer les champs éditables d'un brouillon |
 | GET | /api/creneaux-agents/periode?debut=2027-01-04T00:00&fin=2027-01-11T00:00 | 200 | Tableau de mes créneaux recoupant la période |
 | GET | /api/creneaux-agents?page=0&taille=20 | 200 | Mes créneaux |
@@ -64,6 +67,53 @@ POST /annonces et /annonces/{id}/modifier : sauvegarde avec CSRF natif Spring Se
 Le sélecteur de biens est paginé par 100 ; changer de page recharge le formulaire,
 ce qui est indiqué sur les liens. Le service revalide toujours le bien envoyé.
 Le prototype brouillon-demo.html est conservé sans route métier : il n'enregistre rien.
+
+## Publication
+Le POST MVC `/annonces/{id}/publier` exige le jeton CSRF et redirige vers la fiche.
+Le POST REST exige un JWT. Un compte hors rôle reçoit 403 ; une annonce hors périmètre, 404.
+Un brouillon incomplet, un bien archivé, une indisponibilité bloquante à la date
+annoncée ou une publication déjà présente entraînent un conflit (409 en REST).
+Les bornes de l’indisponibilité sont inclusives et une fin absente est illimitée.
+Les caractéristiques obligatoires du bien sont contrôlées via ses contraintes F1.
+Le service verrouille l’annonce puis la ligne du bien jusqu’au commit, avant de rechercher
+une annonce publiée. Les futurs parcours de publication doivent respecter le même verrou.
+La fiche de gestion reste réservée au créateur affecté. Les informations locatives d’une annonce publiée apparaissent aussi au catalogue.
+
+## Gestion et catalogue F2
+
+En MVC, `GET /annonces/mes-annonces` accepte `statut=BROUILLON|PUBLIEE|DESACTIVEE`.
+Le défaut est BROUILLON. Les routes historiques de liste gardent ce comportement.
+Le POST `/annonces/{id}/desactiver` nécessite confirmation dans la vue et CSRF.
+Seul le créateur actif, de rôle AGENT et encore affecté au bien, peut effectuer la transition PUBLIEE → DESACTIVEE.
+La fiche et son identifiant sont conservés. Un second POST REST renvoie 409. Une ressource hors périmètre renvoie 404.
+
+Le catalogue est disponible en MVC sur `/annonces/catalogue` et en REST sur `/api/annonces/catalogue`
+pour les comptes actifs CANDIDAT et AGENT. Les deux routes acceptent les mêmes paramètres facultatifs.
+
+| Paramètre | Interprétation |
+|---|---|
+| ville, type | Correspondance exacte, sans distinction de casse, espaces extérieurs ignorés |
+| budget | Plafond mensuel en DH, **loyer et charges compris**, inclusif |
+| surface | Minimum en m², inclusif |
+| date | Date d’emménagement ISO. L’annonce doit être disponible au plus tard ce jour et le bien libre ce jour-là |
+| page, taille | Page à partir de 0, taille de 1 à 100 (20 par défaut) |
+
+Les filtres se cumulent. Résultats triés par date de disponibilité puis identifiant croissants.
+Exemple : `/api/annonces/catalogue?ville=El%20Jadida&type=APPARTEMENT&budget=4500&surface=60&date=2027-02-01`.
+Une liste vide renvoie 200 ; des filtres invalides, 400. La session MVC ou le JWT REST reste obligatoire.
+
+Un bien archivé ou une indisponibilité bloquante couvrant la date annoncée retire immédiatement
+l’offre des résultats. Toutes les minutes, un contrôle F2 traite jusqu’à 100 annonces incompatibles :
+il revalide chaque cas sous verrou avant de persister DESACTIVEE. Son activation peut être désactivée
+avec `proptech.annonces.veille-active=false`. Une indisponibilité couvrant uniquement la date recherchée
+écarte l’offre pour cette recherche, sans changer son statut.
+
+Les tests Oracle de `PublicationOracleTest` sont désactivés par défaut.
+Sur le schéma local PROPTECH dans FREEPDB1, `-Dtest=PublicationOracleTest
+-Dproptech.publication.oracle=true` active les tests en rollback.
+Ajouter `-Dproptech.publication.concurrente=true` autorise le scénario à deux transactions :
+il crée des fixtures identifiées par UUID, vérifie les deux statuts après commit puis supprime ses fixtures.
+Flyway est désactivé dans ce contexte de test.
 
 ## Calendrier et période
 GET /creneaux-agents accepte `semaine` (date ISO, semaine du lundi au dimanche).

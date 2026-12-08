@@ -126,6 +126,88 @@ class AnnonceServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.listerMesBrouillons(-1, 20));
         assertThrows(IllegalArgumentException.class, () -> service.listerBiensActifs(0, 101));
     }
+    private Annonce brouillonPret() {
+        var a = annonce(agent, bien);
+        a.setConditions("Location annuelle");
+        a.setLoyer(BigDecimal.TEN);
+        a.setCharges(BigDecimal.ZERO);
+        a.setDateDisponibilite(LocalDate.of(2027, 1, 15));
+        when(annonces.verrouillerAnnonce(42L, 7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerBien(3L)).thenReturn(Optional.of(bien));
+        return a;
+    }
+
+    @Test void publieLaMemeAnnonceSousVerrouDuBien() {
+        var a = brouillonPret();
+        var reponse = service.publier(42L);
+        assertEquals(42L, reponse.id());
+        assertEquals(StatutAnnonce.PUBLIEE, a.getStatut());
+        assertSame(agent, a.getAgent());
+        var ordre = inOrder(annonces);
+        ordre.verify(annonces).verrouillerBien(3L);
+        ordre.verify(annonces).existsByBien_IdAndStatut(3L, StatutAnnonce.PUBLIEE);
+        verify(annonces, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"titre","conditions","loyer","charges","date","surface","archive","indisponible","dejaPubliee"})
+    void refuseLaPublicationEtConserveLeBrouillon(String cas) {
+        var a = brouillonPret();
+        switch (cas) {
+            case "titre" -> a.setTitre(" ");
+            case "conditions" -> a.setConditions(null);
+            case "loyer" -> a.setLoyer(BigDecimal.ZERO);
+            case "charges" -> a.setCharges(null);
+            case "date" -> a.setDateDisponibilite(null);
+            case "surface" -> bien.setSurface(BigDecimal.ZERO);
+            case "archive" -> bien.setActif(false);
+            case "indisponible" -> when(annonces.compterIndisponibilites(3L, a.getDateDisponibilite())).thenReturn(1L);
+            case "dejaPubliee" -> when(annonces.existsByBien_IdAndStatut(3L, StatutAnnonce.PUBLIEE)).thenReturn(true);
+        }
+        assertThrows(ma.ensaj.proptech.exception.ConflitMetierException.class, () -> service.publier(42L));
+        assertEquals(StatutAnnonce.BROUILLON, a.getStatut());
+    }
+
+    @Test void refusIndiqueTousLesChampsManquantsDuBrouillonMinimal() {
+        var a = annonce(agent,bien);
+        when(annonces.verrouillerAnnonce(42L,7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerBien(3L)).thenReturn(Optional.of(bien));
+        var refus = assertThrows(ma.ensaj.proptech.exception.ConflitMetierException.class, () -> service.publier(42L));
+        for (var champ : List.of("conditions", "loyer", "charges", "date de disponibilité"))
+            assertTrue(refus.getMessage().contains(champ));
+        assertFalse(refus.getMessage().contains("titre"));
+        assertEquals(StatutAnnonce.BROUILLON, a.getStatut());
+    }
+
+    @Test void desactivationRefuseBrouillonEtConserveSonIdentifiant() {
+        var a = brouillonPret();
+        assertThrows(ma.ensaj.proptech.exception.ConflitMetierException.class, () -> service.desactiver(42L));
+        assertEquals(StatutAnnonce.BROUILLON, a.getStatut());
+        a.setStatut(StatutAnnonce.PUBLIEE);
+        var resultat = service.desactiver(42L);
+        assertEquals(42L, resultat.id());
+        assertEquals(StatutAnnonce.DESACTIVEE, resultat.statut());
+        verify(annonces, never()).save(any());
+    }
+
+    @Test void recontroleIgnoreUneAlerteDevenueObsolete() {
+        var a = brouillonPret();
+        a.setStatut(StatutAnnonce.PUBLIEE);
+        when(annonces.verrouillerPourControle(42L)).thenReturn(Optional.of(a));
+        service.desactiverSiIncompatible(42L);
+        assertEquals(StatutAnnonce.PUBLIEE,a.getStatut());
+        bien.setActif(false);
+        service.desactiverSiIncompatible(42L);
+        assertEquals(StatutAnnonce.DESACTIVEE,a.getStatut());
+    }
+
+    @Test void publicationInterditeSansAffectation() {
+        brouillonPret();
+        when(affectations.existsByBien_IdAndAgent_IdAndActifTrue(3L, 7L)).thenReturn(false);
+        assertThrows(ResourceNotFoundException.class, () -> service.publier(42L));
+        verify(annonces, never()).verrouillerBien(any());
+    }
+
     @Test void compteIndependammentLesSixElementsValides() {
         var a = new Annonce(); assertEquals(0, mapper.calculerCompletude(a));
         a.setBien(bien); assertEquals(1, mapper.calculerCompletude(a));

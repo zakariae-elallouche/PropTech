@@ -13,7 +13,7 @@
     <span class="workspace">Espace agent immobilier</span>
   </div></header>
   <main class="container">
-    <p class="trail">Commercialisation <span aria-hidden="true">/</span> <a th:href="@{/annonces/mes-brouillons}">Mes brouillons</a></p>
+    <p class="trail">Commercialisation <span aria-hidden="true">/</span> <a th:href="@{/annonces/mes-annonces}">Mes annonces</a></p>
     <h1 th:text="${annonceId == null ? 'Nouvelle annonce' : 'Modifier le brouillon'}"></h1>
     <p class="demo-note">Le bien et le titre suffisent pour enregistrer un brouillon.</p>
     <div class="layout">
@@ -21,7 +21,7 @@
             th:action="${annonceId == null} ? @{/annonces} : @{/annonces/{id}/modifier(id=${annonceId})}">
         <!-- Spring Security RequestDataValueProcessor adds the CSRF field. -->
         <input type="hidden" name="biensPage" th:value="${biensPage}">
-        <p role="alert" th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}"></p>
+        <p class="avis refus" role="alert" th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}"></p>
         <fieldset>
           <legend>Bien immobilier</legend>
           <label for="bienId">Bien à commercialiser <small>(obligatoire)</small></label>
@@ -32,7 +32,7 @@
             <option th:each="bien : ${biens}" th:value="${bien.id}"
                     th:text="|${bien.reference} · ${bien.adresse} · ${bien.ville}|"></option>
           </select>
-          <p class="hint" id="erreur-bienId" th:errors="*{bienId}"></p>
+          <p class="avis refus" id="erreur-bienId" th:errors="*{bienId}"></p>
           <p class="hint" th:if="${#lists.isEmpty(biens) and bienSelectionne == null}">Aucun bien autorisé disponible pour créer une annonce.</p>
           <p class="hint" th:if="${biensPagination.hasPrevious()}"><a
               th:href="${annonceId == null} ? @{/annonces/nouveau(biensPage=${biensPage - 1})} : @{/annonces/{id}/modifier(id=${annonceId},biensPage=${biensPage - 1})}">Biens précédents (recharge le formulaire)</a></p>
@@ -43,26 +43,26 @@
           <legend>Présentation de l’annonce</legend>
           <label for="titre">Titre <small>(obligatoire)</small></label>
           <input th:field="*{titre}" aria-describedby="erreur-titre" maxlength="255" required>
-          <p class="hint" id="erreur-titre" th:errors="*{titre}"></p>
+          <p class="avis refus" id="erreur-titre" th:errors="*{titre}"></p>
           <label for="conditions">Conditions de location</label>
           <textarea th:field="*{conditions}" aria-describedby="erreur-conditions" rows="3" maxlength="10000"></textarea>
-          <p class="hint" id="erreur-conditions" th:errors="*{conditions}"></p>
+          <p class="avis refus" id="erreur-conditions" th:errors="*{conditions}"></p>
         </fieldset>
         <fieldset>
           <legend>Loyer et disponibilité</legend>
           <div class="amounts">
             <div><label for="loyer">Loyer mensuel</label><div class="money">
               <input th:field="*{loyer}" aria-describedby="erreur-loyer" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"><span>DH</span>
-            </div><p class="hint" id="erreur-loyer" th:errors="*{loyer}"></p></div>
+            </div><p class="avis refus" id="erreur-loyer" th:errors="*{loyer}"></p></div>
             <div><label for="charges">Charges mensuelles</label><div class="money">
               <input th:field="*{charges}" aria-describedby="erreur-charges" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?"><span>DH</span>
-            </div><p class="hint" id="erreur-charges" th:errors="*{charges}"></p></div>
+            </div><p class="avis refus" id="erreur-charges" th:errors="*{charges}"></p></div>
           </div>
           <p class="hint">Si le bien est sans charges, indiquez 0 DH.</p>
           <label for="dateDisponibilite">Disponible à partir du</label>
           <input th:field="*{dateDisponibilite}" aria-describedby="erreur-dateDisponibilite"
                  th:type="${#fields.hasErrors('dateDisponibilite') ? 'text' : 'date'}" placeholder="AAAA-MM-JJ">
-          <p class="hint" id="erreur-dateDisponibilite" th:errors="*{dateDisponibilite}"></p>
+          <p class="avis refus" id="erreur-dateDisponibilite" th:errors="*{dateDisponibilite}"></p>
         </fieldset>
         <footer>
           <button type="submit" th:disabled="${#lists.isEmpty(biens) and bienSelectionne == null}"

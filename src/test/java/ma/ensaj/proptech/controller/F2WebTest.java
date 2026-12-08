@@ -94,6 +94,7 @@ class F2WebTest {
         when(annonces.save(any())).thenAnswer(i -> { Annonce a = i.getArgument(0); a.setId(42L); return a; });
         when(annonces.findByIdAndAgent_IdAndStatut(42L, 7L, StatutAnnonce.BROUILLON))
                 .thenReturn(Optional.of(annonce(agent, bien)));
+        when(annonces.findByIdAndAgent_Id(42L, 7L)).thenReturn(Optional.of(annonce(agent, bien)));
         when(annonces.findPourModification(42L, 7L, StatutAnnonce.BROUILLON))
                 .thenReturn(Optional.of(annonce(agent, bien)));
         when(annonces.findAutorisees(eq(7L), eq(StatutAnnonce.BROUILLON), any()))
@@ -226,7 +227,7 @@ class F2WebTest {
         var a = annonce(agent, bien); a.setTitre("Studio <script>"); a.setConditions("Meublé");
         a.setLoyer(new java.math.BigDecimal("950.50")); a.setCharges(java.math.BigDecimal.ZERO);
         a.setDateDisponibilite(java.time.LocalDate.of(2027, 3, 1));
-        when(annonces.findByIdAndAgent_IdAndStatut(42L, 7L, StatutAnnonce.BROUILLON)).thenReturn(Optional.of(a));
+        when(annonces.findByIdAndAgent_Id(42L, 7L)).thenReturn(Optional.of(a));
         mvc.perform(get("/annonces/42").with(user(agent.getEmail())))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("6 sur 6")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("950,50 DH")))
@@ -242,6 +243,99 @@ class F2WebTest {
                 .andExpect(model().attributeHasFieldErrors("formulaire", "charges"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/annonces/42\">Annuler")));
         verify(annonces, never()).findPourModification(any(), any(), any());
+    }
+
+    @Test void publicationMvcExigeCsrfPuisAfficheLaMemeFiche() throws Exception {
+        var a = annonce(agent, bien);
+        when(annonces.verrouillerAnnonce(42L, 7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerBien(3L)).thenReturn(Optional.of(bien));
+        var url = "/annonces/42/publier";
+        mvc.perform(post(url).with(user(agent.getEmail()))).andExpect(status().isForbidden());
+        verify(annonces, never()).verrouillerAnnonce(any(), any());
+        mvc.perform(post(url).with(user(agent.getEmail())).with(csrf()))
+                .andExpect(redirectedUrl("/annonces/42")).andExpect(flash().attributeExists("refus"));
+        a.setConditions("Meublé"); a.setLoyer(java.math.BigDecimal.TEN); a.setCharges(java.math.BigDecimal.ZERO);
+        a.setDateDisponibilite(java.time.LocalDate.of(2027, 4, 1));
+        mvc.perform(post(url).with(user(agent.getEmail())).with(csrf()))
+                .andExpect(redirectedUrl("/annonces/42")).andExpect(flash().attributeExists("succes"));
+        when(annonces.findByIdAndAgent_Id(42L, 7L)).thenReturn(Optional.of(a));
+        mvc.perform(get("/annonces/42").with(user(agent.getEmail())))
+                .andExpect(content().string(containsString("PUBLIEE")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Confirmer la publication"))));
+    }
+
+    @Test void apiPublicationProtegeeEtDoubleEnvoiRefuse() throws Exception {
+        String url = "/api/annonces/42/publier";
+        mvc.perform(post(url)).andExpect(status().isUnauthorized());
+        var auth = jwt().jwt(j -> j.subject(agent.getEmail()));
+        mvc.perform(post(url).with(auth)).andExpect(status().isNotFound());
+        var a = annonce(agent, bien);
+        a.setConditions("Meublé"); a.setLoyer(java.math.BigDecimal.TEN); a.setCharges(java.math.BigDecimal.ZERO);
+        a.setDateDisponibilite(java.time.LocalDate.of(2027, 4, 1));
+        when(annonces.verrouillerAnnonce(42L, 7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerBien(3L)).thenReturn(Optional.of(bien));
+        mvc.perform(post(url).with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("PUBLIEE")).andExpect(jsonPath("$.id").value(42));
+        mvc.perform(post(url).with(auth)).andExpect(status().isConflict());
+        agent.setActif(false);
+        mvc.perform(post(url).with(auth)).andExpect(status().isForbidden());
+    }
+
+    @Test void desactivationMvcExigeCsrfEtProprietePuisConfirme() throws Exception {
+        var url = "/annonces/42/desactiver";
+        mvc.perform(post(url).with(user(agent.getEmail()))).andExpect(status().isForbidden());
+        verify(annonces,never()).verrouillerAnnonce(any(),any());
+        mvc.perform(post(url).with(user(agent.getEmail())).with(csrf())).andExpect(status().isNotFound());
+        var a = annonce(agent,bien); a.setStatut(StatutAnnonce.PUBLIEE);
+        when(annonces.findByIdAndAgent_Id(42L,7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerAnnonce(42L,7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerBien(3L)).thenReturn(Optional.of(bien));
+        mvc.perform(get("/annonces/42").with(user(agent.getEmail())))
+                .andExpect(content().string(containsString("Confirmer la désactivation")));
+        mvc.perform(post(url).with(user(agent.getEmail())).with(csrf())).andExpect(redirectedUrl("/annonces/42"))
+                .andExpect(flash().attributeExists("succes"));
+        mvc.perform(post("/api/annonces/42/desactiver").with(jwt().jwt(j->j.subject(agent.getEmail()))))
+                .andExpect(status().isConflict());
+        assertEquals(StatutAnnonce.DESACTIVEE,a.getStatut());
+    }
+
+    @Test void candidatConsulteUniquementLeCataloguePublie() throws Exception {
+        agent.getRole().setNom("CANDIDAT");
+        var a=annonce(agent,bien); a.setStatut(StatutAnnonce.PUBLIEE); a.setLoyer(java.math.BigDecimal.TEN);
+        a.setCharges(java.math.BigDecimal.ZERO); a.setDateDisponibilite(java.time.LocalDate.of(2030,1,10));
+        when(annonces.catalogue(eq("Rabat"),isNull(),isNull(),isNull(),isNull(),any()))
+                .thenReturn(new PageImpl<>(List.of(a)));
+        mvc.perform(get("/annonces/catalogue").param("ville","Rabat").with(user(agent.getEmail())))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Studio")));
+        mvc.perform(get("/api/annonces/catalogue").param("ville","Rabat").with(jwt().jwt(j->j.subject(agent.getEmail()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].statut").value("PUBLIEE"));
+        mvc.perform(get("/api/annonces/catalogue")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/annonces/mes-annonces").with(user(agent.getEmail()))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/annonces/42/desactiver").with(jwt().jwt(j->j.subject(agent.getEmail()))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/annonces/catalogue").param("budget","-1").with(jwt().jwt(j->j.subject(agent.getEmail()))))
+                .andExpect(status().isBadRequest());
+        agent.setActif(false);
+        mvc.perform(get("/api/annonces/catalogue").with(jwt().jwt(j->j.subject(agent.getEmail()))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test void listeParStatutMvcEtApiEtRefusDeRevocation() throws Exception {
+        var a=annonce(agent,bien); a.setStatut(StatutAnnonce.PUBLIEE);
+        when(annonces.findAutorisees(eq(7L),eq(StatutAnnonce.PUBLIEE),any())).thenReturn(new PageImpl<>(List.of(a)));
+        mvc.perform(get("/annonces/mes-annonces").param("statut","PUBLIEE").with(user(agent.getEmail())))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Studio")));
+        mvc.perform(get("/api/annonces/mes-annonces").param("statut","PUBLIEE").with(jwt().jwt(j->j.subject(agent.getEmail()))))
+                .andExpect(jsonPath("$.content[0].id").value(42));
+        var auth=jwt().jwt(j->j.subject(agent.getEmail()));
+        when(annonces.verrouillerAnnonce(42L,7L)).thenReturn(Optional.of(a));
+        when(annonces.verrouillerBien(3L)).thenReturn(Optional.of(bien));
+        when(affectations.existsByBien_IdAndAgent_IdAndActifTrue(3L,7L)).thenReturn(false);
+        mvc.perform(post("/api/annonces/42/desactiver").with(auth)).andExpect(status().isNotFound());
+        assertEquals(StatutAnnonce.PUBLIEE,a.getStatut());
+        when(affectations.existsByBien_IdAndAgent_IdAndActifTrue(3L,7L)).thenReturn(true);
+        mvc.perform(post("/api/annonces/42/desactiver").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("DESACTIVEE"));
     }
 
     @Test void creneauMvcValidePuisChevauchant() throws Exception {

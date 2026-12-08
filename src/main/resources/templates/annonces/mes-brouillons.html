@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mes brouillons · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+  <title>Mes annonces · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
 </head>
 <body>
   <header class="topbar"><div class="container bar-content">
@@ -10,18 +10,22 @@
     <span class="workspace">Espace agent immobilier</span>
   </div></header>
   <main class="container">
-    <p class="trail">Commercialisation / Annonces</p><h1>Mes brouillons</h1>
-    <p><a th:href="@{/annonces/nouveau}">Créer une annonce</a> · <a th:href="@{/creneaux-agents}">Mes créneaux</a></p>
-    <section class="card detail" aria-label="Liste des brouillons">
-      <p th:if="${#lists.isEmpty(brouillons)}">Vous n’avez aucun brouillon.</p>
-      <ul th:unless="${#lists.isEmpty(brouillons)}"><li th:each="annonce : ${brouillons}">
+    <p class="trail">Commercialisation / Annonces</p><h1>Mes annonces</h1>
+    <nav class="onglets" aria-label="Statut de l’annonce">
+      <a th:each="etat : ${etats}" th:href="@{/annonces/mes-annonces(statut=${etat})}"
+         th:attr="aria-current=${etat == statut ? 'page' : null}" th:text="${etat.name() == 'BROUILLON' ? 'Brouillons' : (etat.name() == 'PUBLIEE' ? 'Publiées' : 'Désactivées')}"></a>
+    </nav>
+    <p><a th:href="@{/annonces/catalogue}">Catalogue</a> · <a th:href="@{/annonces/nouveau}">Créer une annonce</a> · <a th:href="@{/creneaux-agents}">Mes créneaux</a></p>
+    <section class="card detail" aria-label="Annonces de ce statut">
+      <p th:if="${pagination.empty}" th:text="${statut.name() == 'BROUILLON' ? 'Vous n’avez aucun brouillon.' : 'Aucune annonce dans ce statut.'}"></p>
+      <ul th:unless="${pagination.empty}"><li th:each="annonce : ${pagination.content}">
         <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
         <span th:text="${annonce.bien.reference}"></span>
-        <a class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
+        <a th:if="${statut.name() == 'BROUILLON'}" class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
       </li></ul>
       <nav aria-label="Pagination">
-        <a th:if="${pagination.hasPrevious()}" th:href="@{/annonces/mes-brouillons(page=${pagination.number - 1},taille=${pagination.size})}">Précédent</a>
-        <a th:if="${pagination.hasNext()}" th:href="@{/annonces/mes-brouillons(page=${pagination.number + 1},taille=${pagination.size})}">Suivant</a>
+        <a th:if="${pagination.hasPrevious()}" th:href="@{/annonces/mes-annonces(statut=${statut},page=${pagination.number - 1},taille=${pagination.size})}">Précédent</a>
+        <a th:if="${pagination.hasNext()}" th:href="@{/annonces/mes-annonces(statut=${statut},page=${pagination.number + 1},taille=${pagination.size})}">Suivant</a>
       </nav>
     </section>
   </main>

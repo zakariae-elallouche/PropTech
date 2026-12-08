@@ -23,7 +23,11 @@ public class F2ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail invalide() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Données ou pagination invalides.");
     }
-    @ExceptionHandler({ConflitMetierException.class, DataIntegrityViolationException.class,
+    @ExceptionHandler(ConflitMetierException.class)
+    public ProblemDetail conflitMetier(ConflitMetierException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+    @ExceptionHandler({DataIntegrityViolationException.class,
             PessimisticLockingFailureException.class})
     public ProblemDetail conflit() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "L'opération est incompatible avec l'état courant.");

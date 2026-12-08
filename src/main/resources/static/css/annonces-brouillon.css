@@ -71,3 +71,12 @@ dd { margin: .15rem 0 1rem; padding-bottom: .7rem; border-bottom: 1px solid var(
   .workspace { font-size: .75rem; }
   footer button { width: 100%; }
 }
+
+.avis { border-left: .35rem solid; border-radius: .4rem; padding: 1rem; font-weight: 650; }
+.avis.refus { color: #78251c; background: #fff0eb; }
+.avis.succes { color: #155d45; background: #e2f6ec; }
+.onglets { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.onglets a { padding: .5rem .85rem; border: 1px solid var(--line); border-radius: .45rem; }
+.onglets a[aria-current="page"] { background: var(--navy); color: white; }
+.filtres, .locations { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 1rem; margin: 1rem 0; }
+.detail summary { cursor: pointer; color: var(--emerald); font-weight: 650; padding: .6rem 0; }
