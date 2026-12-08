@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><title>Signaler un incident</title></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<div th:replace="~{fragments :: messages}"></div>
+
+<h1>Signaler un incident</h1>
+
+<form th:action="@{/incidents}" method="post">
+    <p>
+        <label>Identifiant du bien</label><br>
+        <input type="number" name="bienId" required min="1">
+    </p>
+    <p>
+        <label>Categorie</label><br>
+        <select name="categorie" required>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+        </select>
+    </p>
+    <p>
+        <label>Priorite</label><br>
+        <select name="priorite" required>
+            <option th:each="p : ${priorites}" th:value="${p}" th:text="${p}"></option>
+        </select>
+    </p>
+    <p>
+        <label>Description</label><br>
+        <textarea name="description" rows="5" cols="50" maxlength="2000" required></textarea>
+    </p>
+    <button type="submit">Envoyer</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><title>Incident</title></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<div th:replace="~{fragments :: messages}"></div>
+
+<h1>Incident <span th:text="${incident.id()}"></span></h1>
+
+<ul>
+    <li>Statut : <b th:text="${incident.statut()}"></b></li>
+    <li>Bien : <span th:text="${incident.bienId()}"></span></li>
+    <li>Locataire : <span th:text="${incident.locataireEmail()}"></span></li>
+    <li>Date : <span th:text="${#temporals.format(incident.dateSignalement(), 'dd/MM/yyyy HH:mm')}"></span></li>
+    <li>Categorie : <span th:text="${incident.categorie()}"></span></li>
+    <li>Priorite : <span th:text="${incident.priorite()}"></span></li>
+</ul>
+<p th:text="${incident.description()}"></p>
+
+<div th:if="${gestionnaire}">
+
+    <h2>Classer</h2>
+    <form th:action="@{/incidents/{id}/classer(id=${incident.id()})}" method="post">
+        <select name="categorie">
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"
+                    th:selected="${c == incident.categorie()}"></option>
+        </select>
+        <select name="priorite">
+            <option th:each="p : ${priorites}" th:value="${p}" th:text="${p}"
+                    th:selected="${p == incident.priorite()}"></option>
+        </select>
+        <button type="submit">Enregistrer</button>
+    </form>
+
+    <h2>Affecter un prestataire</h2>
+    <form th:action="@{/incidents/{id}/affecter(id=${incident.id()})}" method="post">
+        <select name="prestataireId" required>
+            <option th:each="p : ${prestataires}" th:value="${p.id()}" th:text="${p.email()}"></option>
+        </select>
+        <input type="text" name="description" placeholder="Travail demande" maxlength="2000">
+        <button type="submit">Affecter</button>
+    </form>
+
+    <h2>Interventions</h2>
+    <p th:if="${#lists.isEmpty(interventions)}">Aucune intervention.</p>
+    <ul>
+        <li th:each="it : ${interventions}">
+            <a th:href="@{/interventions/{id}(id=${it.id()})}">
+                Intervention <span th:text="${it.id()}"></span>
+            </a>
+            - <span th:text="${it.prestataireEmail()}"></span>
+            - <b th:text="${it.statut()}"></b>
+        </li>
+    </ul>
+
+    <form th:if="${incident.statut() == 'RESOLU'}"
+          th:action="@{/incidents/{id}/cloturer(id=${incident.id()})}" method="post">
+        <button type="submit">Cloturer l'incident</button>
+    </form>
+</div>
+
+<p><a th:href="@{/incidents}">Retour</a></p>
+</body>
+</html>
