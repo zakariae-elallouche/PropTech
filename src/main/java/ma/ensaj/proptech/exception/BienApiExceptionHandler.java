@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import ma.ensaj.proptech.controller.api.BienApiController;
 import ma.ensaj.proptech.controller.api.AffectationAgentBienApiController;
+import ma.ensaj.proptech.controller.api.EquipementApiController;
 
 @RestControllerAdvice(assignableTypes = {
-    BienApiController.class,
-    AffectationAgentBienApiController.class
-})
+	    BienApiController.class,
+	    AffectationAgentBienApiController.class,
+	    EquipementApiController.class
+	})
 public class BienApiExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
