@@ -1,6 +1,8 @@
 package ma.ensaj.proptech.exception;
 
 import org.springframework.http.HttpStatus;
+import ma.ensaj.proptech.controller.api.DisponibiliteApiController;
+
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -12,7 +14,8 @@ import ma.ensaj.proptech.controller.api.EquipementApiController;
 @RestControllerAdvice(assignableTypes = {
 	    BienApiController.class,
 	    AffectationAgentBienApiController.class,
-	    EquipementApiController.class
+	    EquipementApiController.class,
+	    DisponibiliteApiController.class
 	})
 public class BienApiExceptionHandler {
 
@@ -44,5 +47,19 @@ public class BienApiExceptionHandler {
             HttpStatus.CONFLICT,
             ex.getMessage()
         );
+    }
+    
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIllegalArgument(
+            IllegalArgumentException exception) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            exception.getMessage()
+        );
+
+        problem.setTitle("Paramètres invalides");
+
+        return problem;
     }
 }
