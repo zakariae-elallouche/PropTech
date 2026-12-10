@@ -1,4 +1,4 @@
-package ma.ensaj.proptech.controller;
+package ma.ensaj.proptech.controller.api;
 
 import java.util.List;
 

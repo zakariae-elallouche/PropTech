@@ -5,6 +5,7 @@ import ma.ensaj.proptech.dto.response.LoginResponse;
 import ma.ensaj.proptech.service.*;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.oauth2.jwt.*;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Tag("external")
 @Transactional
 class JwtAuthenticationTest {
 

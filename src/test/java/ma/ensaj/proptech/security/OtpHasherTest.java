@@ -3,12 +3,14 @@ package ma.ensaj.proptech.security;
 import ma.ensaj.proptech.security.OtpHasher;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Tag("external")
 class OtpHasherTest {
 
     @Autowired

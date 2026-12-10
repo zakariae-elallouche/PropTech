@@ -1,12 +1,14 @@
 package ma.ensaj.proptech.integration.persistence;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import java.sql.Connection;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("external")
 class OracleConnectionTest {
 
     @Test

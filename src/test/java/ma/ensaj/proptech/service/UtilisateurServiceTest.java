@@ -8,6 +8,7 @@ import ma.ensaj.proptech.entity.Utilisateur;
 import ma.ensaj.proptech.exception.EmailAlreadyExistsException;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +19,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Tag("external")
 @Transactional
 class UtilisateurServiceTest {
 

@@ -11,6 +11,7 @@ import ma.ensaj.proptech.repository.jpa.UtilisateurRepository;
 import ma.ensaj.proptech.service.OtpService;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +24,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Tag("external")
 @Transactional
 class OtpGenerationTest {
 

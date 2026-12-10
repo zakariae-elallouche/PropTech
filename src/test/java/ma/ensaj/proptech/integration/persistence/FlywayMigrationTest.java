@@ -2,9 +2,11 @@ package ma.ensaj.proptech.integration.persistence;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
+@Tag("external")
 class FlywayMigrationTest {
 
     @Test
