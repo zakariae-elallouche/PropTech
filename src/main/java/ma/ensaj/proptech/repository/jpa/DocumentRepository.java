@@ -11,6 +11,8 @@ import ma.ensaj.proptech.entity.ContexteDocument;
 
 public interface DocumentRepository extends JpaRepository<Document, Long> {
 
+    long countByContexte(ContexteDocument contexte);
+
     // 1. Lister les documents d'un bien
     Page<Document> findByBien_IdAndContexte(
         Long bienId,

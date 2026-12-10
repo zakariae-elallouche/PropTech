@@ -16,6 +16,17 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 public interface BienRepository extends JpaRepository<Bien, Long> {
+
+    @Query("""
+        select b from Bien b where (:actif is null or b.actif = :actif)
+        and (:proprietaireId is null or b.proprietaire.id = :proprietaireId)
+        and (:agentId is null or exists (select a.id from AffectationAgentBien a
+             where a.bien = b and a.agent.id = :agentId and a.actif = true))
+        """)
+    Page<Bien> findPourConsultation(@Param("actif") Boolean actif,
+        @Param("proprietaireId") Long proprietaireId, @Param("agentId") Long agentId, Pageable pageable);
+
+    long countByActif(boolean actif);
 	
     @Query("select b from Bien b where b.actif = true and exists "
             + "(select a.id from AffectationAgentBien a where a.bien = b and a.agent.id = :agentId and a.actif = true)")

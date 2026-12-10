@@ -11,6 +11,8 @@ import ma.ensaj.proptech.entity.AffectationAgentBien;
 public interface AffectationAgentBienRepository
         extends JpaRepository<AffectationAgentBien, Long> {
 
+    long countByActifTrue();
+
     // Vérifier une affectation active
     boolean existsByBien_IdAndAgent_IdAndActifTrue(
         Long bienId,

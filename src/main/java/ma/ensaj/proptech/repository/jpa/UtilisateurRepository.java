@@ -17,6 +17,10 @@ public interface UtilisateurRepository
 
     // usage et cout Diff
     boolean existsByEmail(String email);
+
+    java.util.List<Utilisateur> findByRole_NomAndActifTrueOrderByEmailAsc(String role);
+
+    long countByRole_Nom(String role);
     
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM Utilisateur u WHERE u.id = :id")

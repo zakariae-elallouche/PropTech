@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+	<head th:replace="~{fragments/head :: head('Connexion')}"></head>
+	<body class="auth-body">
+		<main class="auth-layout">
+			<div class="auth-intro">
+				<a class="brand" th:href="@{/login}">
+					<span class="brand-mark" aria-hidden="true">P</span> PropTech
+				</a>
+				<h1>Votre patrimoine.<br>Une vision claire.</h1>
+				<p>Retrouvez vos biens, leurs documents et leur historique dans un espace sécurisé.</p>
+				<span>Gestion immobilière · ENSA El Jadida</span>
+			</div>
+			<section class="auth-panel" aria-labelledby="titre">
+				<p class="muted">Bienvenue dans votre espace</p>
+				<h2 id="titre">Se connecter</h2>
+				<div th:replace="~{fragments/alerts :: alerts}"></div>
+				<p class="alert danger" role="alert" th:if="${param.error != null}">
+					Connexion impossible. Vérifiez vos identifiants et l'activation de votre compte.
+				</p>
+				<p class="alert success" th:if="${param.logout != null}">Vous êtes déconnecté.</p>
+				<form th:action="@{/login}" method="post" class="form-stack">
+					<label for="email">Adresse email</label>
+					<input id="email" name="email" type="email" autocomplete="username" maxlength="255" required autofocus>
+					<label for="password">Mot de passe</label>
+					<input id="password" name="password" type="password" autocomplete="current-password" required>
+					<button class="button primary" type="submit">Se connecter</button>
+				</form>
+				<div class="divider">ou</div>
+				<a class="button google" th:href="@{/oauth2/authorization/google}">Continuer avec Google</a>
+				<p class="muted">
+					Pas encore de compte ? <a th:href="@{/register}">Créer un compte candidat</a>
+				</p>
+			</section>
+		</main>
+	</body>
+</html>

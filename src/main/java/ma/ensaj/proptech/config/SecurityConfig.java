@@ -125,24 +125,34 @@ public class SecurityConfig {
                     "/js/**",
                     "/images/**",
                     "/oauth2/**",
-                    "/login/**"
+                    "/login/**",
+                    "/register",
+                    "/error",
+                    "/access-denied"
                 ).permitAll()
 
                 .anyRequest().authenticated()
             )
 
-            .formLogin(Customizer.withDefaults())
+            .formLogin(form -> form
+                .loginPage("/login")
+                .usernameParameter("email")
+                .defaultSuccessUrl("/dashboard", true)
+                .failureUrl("/login?error")
+                .permitAll())
+
+            .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
+
+            .exceptionHandling(errors -> errors.accessDeniedPage("/access-denied"))
 
             .oauth2Login(oauth2 -> oauth2
+                .loginPage("/login")
+                .defaultSuccessUrl("/dashboard", true)
                 .userInfoEndpoint(userInfo -> userInfo
                     .oidcUserService(customOidcUserService)
                 )
 
                 .failureHandler((request, response, exception) -> {
-
-                    System.err.println(
-                        "OAuth2 Error: " + exception.getMessage()
-                    );
 
                     response.sendRedirect("/login?error");
                 })

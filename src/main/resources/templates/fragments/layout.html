@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+	<head th:replace="~{fragments/head :: head(${title})}"></head>
+	<body th:class="${utilisateur != null ? 'app' : 'guest'}">
+		<a class="skip-link" href="#contenu">Aller au contenu</a>
+		<aside th:if="${utilisateur != null}" th:replace="~{fragments/sidebar :: sidebar}"></aside>
+		<div class="workspace">
+			<header th:replace="~{fragments/header :: header}"></header>
+			<main id="contenu" tabindex="-1">
+				<div th:replace="~{fragments/alerts :: alerts}"></div>
+				<div th:replace="${content}"></div>
+			</main>
+			<footer th:replace="~{fragments/footer :: footer}"></footer>
+		</div>
+	</body>
+</html>
