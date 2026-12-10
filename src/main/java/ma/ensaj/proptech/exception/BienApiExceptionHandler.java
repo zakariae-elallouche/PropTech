@@ -23,6 +23,15 @@ import ma.ensaj.proptech.controller.api.DocumentApiController;
 	})
 public class BienApiExceptionHandler {
 
+    @ExceptionHandler(ArchivageBienException.class)
+    public ProblemDetail handleArchivage(ArchivageBienException ex) {
+        HttpStatus status = ex.isIndisponible() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.CONFLICT;
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+        problem.setTitle(ex.isIndisponible() ? "Contrôles d'archivage indisponibles" : "Archivage refusé");
+        problem.setProperty("motifs", ex.getMotifs());
+        return problem;
+    }
+
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ProblemDetail handleMissingFile(MissingServletRequestPartException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(

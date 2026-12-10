@@ -334,6 +334,15 @@ class AffectationAgentBienServiceTest {
             .delete(any(AffectationAgentBien.class));
     }
 
+    @Test
+    void shouldPreserveAffectationWhenBienIsArchived() {
+        bien.setActif(false);
+        when(bienRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(bien));
+        assertThrows(OperationMetierException.class, () -> service.desaffecter(10L, 4L));
+        assertTrue(affectation.isActif());
+        verifyNoInteractions(affectationAgentBienRepository);
+    }
+
 
     // Test 11 : Affectation inexistante
     @Test

@@ -63,6 +63,21 @@ class BienAccessServiceTest {
     }
 
     @Test
+    void shouldRejectInactiveGestionnaire() {
+        var gestionnaire = createUser(5L, "GESTIONNAIRE");
+        gestionnaire.setActif(false);
+        when(utilisateurCourant.get()).thenReturn(gestionnaire);
+        assertThrows(AccessDeniedException.class, () -> bienAccessService.verifierGestionnaire());
+    }
+
+    @Test
+    void shouldAllowHistoricalConsultationOfArchivedBienForOwner() {
+        bien.setActif(false);
+        when(utilisateurCourant.get()).thenReturn(proprietaire);
+        assertDoesNotThrow(() -> bienAccessService.verifierConsultation(bien));
+    }
+
+    @Test
     void shouldAllowGestionnaire() {
 
         when(utilisateurCourant.get())

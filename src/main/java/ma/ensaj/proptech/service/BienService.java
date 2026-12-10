@@ -22,6 +22,7 @@ import ma.ensaj.proptech.dto.response.BienResponse;
 import ma.ensaj.proptech.exception.ResourceNotFoundException;
 import ma.ensaj.proptech.exception.ReferenceBienAlreadyExistsException;
 import ma.ensaj.proptech.exception.OperationMetierException;
+import ma.ensaj.proptech.service.archivage.BienArchiveService;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +33,7 @@ public class BienService {
     private final UtilisateurRepository utilisateurRepository;
     private final BienMapper bienMapper;
     private final BienAccessService bienAccessService;
+    private final BienArchiveService bienArchiveService;
 
     // Création d'un bien
     @Transactional
@@ -144,10 +146,9 @@ public class BienService {
             return;
         }
 
-        // Les contrôles intermodules restent à implémenter.
-        throw new OperationMetierException(
-            "Archivage indisponible : contrôles métier incomplets"
-        );
+        bienArchiveService.verifier(bien.getId());
+        // Entité managée : dirty checking Oracle, aucune suppression ni cascade.
+        bien.setActif(false);
     }
 
 

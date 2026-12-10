@@ -187,6 +187,13 @@ class DocumentServiceTest {
     }
 
     @Test
+    void shouldDownloadHistoricalDocumentOfArchivedBien() {
+        bien.setActif(false);
+        shouldDownloadAuthorizedDocument();
+        verify(fileStorageService, never()).delete(anyString());
+    }
+
+    @Test
     void shouldDenyAllReadsBeforeAccessingDocuments() {
         when(bienRepository.findById(10L)).thenReturn(Optional.of(bien));
         doThrow(new AccessDeniedException("Forbidden")).when(bienAccessService).verifierConsultation(bien);

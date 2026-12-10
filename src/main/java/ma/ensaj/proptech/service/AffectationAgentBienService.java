@@ -103,7 +103,12 @@ public class AffectationAgentBienService {
 
         bienAccessService.verifierGestionnaire();
 
-        getBienForUpdate(bienId);
+        Bien bien = getBienForUpdate(bienId);
+        if (!bien.isActif()) {
+            throw new OperationMetierException(
+                "Impossible de modifier les affectations d'un bien archivé"
+            );
+        }
 
         AffectationAgentBien affectation =
             affectationAgentBienRepository

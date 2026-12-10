@@ -26,6 +26,13 @@ public class BienApiController {
 
     private final BienService bienService;
 
+    // DELETE archive uniquement : aucune suppression physique du bien.
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> archiver(@PathVariable @Min(1) Long id) {
+        bienService.archiver(id);
+        return ResponseEntity.noContent().build();
+    }
+
 
     // Création
     @PostMapping

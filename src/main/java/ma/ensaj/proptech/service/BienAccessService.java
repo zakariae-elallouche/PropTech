@@ -26,7 +26,7 @@ public class BienAccessService {
 
         Utilisateur utilisateur = utilisateurCourant.get();
 
-        if (!"GESTIONNAIRE".equals(
+        if (!utilisateur.isActif() || !"GESTIONNAIRE".equals(
                 utilisateur.getRole().getNom())) {
 
             throw new AccessDeniedException(

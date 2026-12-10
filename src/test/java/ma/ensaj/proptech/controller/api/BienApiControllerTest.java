@@ -63,6 +63,61 @@ class BienApiControllerTest {
 
     // POST : Création valide
     @Test
+    void shouldReturn204ForArchiveAndRepeatedArchive() throws Exception {
+        mockMvc.perform(delete("/api/biens/1")).andExpect(status().isNoContent())
+            .andExpect(content().string(""));
+        mockMvc.perform(delete("/api/biens/1")).andExpect(status().isNoContent());
+        verify(bienService, times(2)).archiver(1L);
+    }
+
+    @Test
+    void shouldReturn404ForUnknownArchive() throws Exception {
+        doThrow(new ResourceNotFoundException("Bien introuvable")).when(bienService).archiver(99L);
+        mockMvc.perform(delete("/api/biens/99")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturn403ForForbiddenArchive() throws Exception {
+        doThrow(new org.springframework.security.access.AccessDeniedException("Private data"))
+            .when(bienService).archiver(1L);
+        mockMvc.perform(delete("/api/biens/1")).andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.detail").value("Vous ne disposez pas des autorisations nécessaires"));
+    }
+
+    @Test
+    void shouldReturn409WithStructuredBlockingReasons() throws Exception {
+        var motifs = java.util.List.of(
+            ma.ensaj.proptech.service.archivage.MotifArchivage.bloquant(
+                ma.ensaj.proptech.service.archivage.DependanceArchivage.CONTRATS),
+            ma.ensaj.proptech.service.archivage.MotifArchivage.bloquant(
+                ma.ensaj.proptech.service.archivage.DependanceArchivage.ANNONCES));
+        doThrow(new ArchivageBienException(motifs)).when(bienService).archiver(1L);
+        mockMvc.perform(delete("/api/biens/1")).andExpect(status().isConflict())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.motifs.length()").value(2))
+            .andExpect(jsonPath("$.motifs[0].dependance").value("CONTRATS"))
+            .andExpect(jsonPath("$.motifs[0].code").value("DEPENDANCE_BLOQUANTE"))
+            .andExpect(jsonPath("$.motifs[1].dependance").value("ANNONCES"));
+    }
+
+    @Test
+    void shouldReturn503WhenMandatoryCheckUnavailable() throws Exception {
+        var motif = ma.ensaj.proptech.service.archivage.MotifArchivage.indisponible(
+            ma.ensaj.proptech.service.archivage.DependanceArchivage.INTERVENTIONS);
+        doThrow(new ArchivageBienException(java.util.List.of(motif))).when(bienService).archiver(1L);
+        mockMvc.perform(delete("/api/biens/1")).andExpect(status().isServiceUnavailable())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(503))
+            .andExpect(jsonPath("$.motifs[0].code").value("CONTROLE_INDISPONIBLE"));
+    }
+
+    @Test
+    void shouldRejectInvalidArchiveId() throws Exception {
+        mockMvc.perform(delete("/api/biens/0")).andExpect(status().isBadRequest());
+        verifyNoInteractions(bienService);
+    }
+
+    @Test
     void shouldReturn201WhenCreatingBien() throws Exception {
 
         when(bienService.create(any()))

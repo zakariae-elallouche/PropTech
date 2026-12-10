@@ -209,6 +209,17 @@ class EquipementServiceTest {
 
     // Test 6 : Equipement inexistant
     @Test
+    void shouldReadHistoricalEquipmentOfArchivedBien() {
+        bien.setActif(false);
+        when(bienRepository.findById(10L)).thenReturn(Optional.of(bien));
+        when(equipementRepository.findByIdAndBien_Id(3L, 10L)).thenReturn(Optional.of(equipement));
+        when(equipementMapper.toResponse(equipement)).thenReturn(response);
+        assertSame(response, service.findById(10L, 3L));
+        verify(bienAccessService).verifierConsultation(bien);
+        verify(equipementRepository, never()).delete(any());
+    }
+
+    @Test
     void shouldRejectUnknownEquipement() {
 
         when(bienRepository.findById(10L))
