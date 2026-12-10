@@ -28,5 +28,6 @@ public class Bien {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal surface;
     @Column(nullable = false)
+    @Convert(converter = org.hibernate.type.NumericBooleanConverter.class)
     private boolean actif = true;
 }

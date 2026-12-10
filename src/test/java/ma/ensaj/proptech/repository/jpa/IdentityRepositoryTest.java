@@ -6,6 +6,12 @@ import ma.ensaj.proptech.repository.jpa.UtilisateurRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import ma.ensaj.proptech.entity.Utilisateur;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,6 +23,28 @@ class IdentityRepositoryTest {
 
     @Autowired
     private UtilisateurRepository utilisateurRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @Transactional
+    void shouldRoundTripNumericBoolean(boolean actif) {
+        Utilisateur utilisateur = new Utilisateur();
+        utilisateur.setEmail(UUID.randomUUID() + "@example.com");
+        utilisateur.setRole(roleRepository.findByNom("CANDIDAT").orElseThrow());
+        utilisateur.setActif(actif);
+        utilisateurRepository.saveAndFlush(utilisateur);
+
+        Number stored = (Number) entityManager.createNativeQuery(
+                "select actif from utilisateurs where id = :id", java.math.BigDecimal.class)
+            .setParameter("id", utilisateur.getId()).getSingleResult();
+        assertEquals(actif ? 1 : 0, stored.intValue());
+
+        entityManager.clear();
+        assertEquals(actif, utilisateurRepository.findById(utilisateur.getId()).orElseThrow().isActif());
+    }
 
     @Test
     void testRoles() {

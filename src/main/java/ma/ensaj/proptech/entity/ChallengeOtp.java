@@ -26,6 +26,7 @@ public class ChallengeOtp {
     private int tentatives = 0;
 
     @Column(nullable = false)
+    @Convert(converter = org.hibernate.type.NumericBooleanConverter.class)
     private boolean utilise = false;
 
     @Column(nullable = false, length = 100)
