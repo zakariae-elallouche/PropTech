@@ -92,7 +92,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/api/auth/login"
+                    "/api/auth/login",
+                    "/api/integrations/paiements/callback"
                 ).permitAll()
 
                 .anyRequest().authenticated()
