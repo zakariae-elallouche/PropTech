@@ -63,7 +63,7 @@ class ReportingServiceTest {
         service.indicateurs("prop@test.ma", null, null);
 
         verify(repository).biens(eq(7L));
-        verify(repository).biensOccupes(eq(7L));
+        verify(repository).biensOccupes(eq(7L), any(), any());
         verify(repository).interventions(eq(7L));
         verify(repository).echeances(eq(7L), any(), any());
         verify(repository).paiements(eq(7L), any(), any());

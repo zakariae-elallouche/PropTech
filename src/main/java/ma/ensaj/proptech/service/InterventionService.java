@@ -1,12 +1,15 @@
 package ma.ensaj.proptech.service;
 
 import lombok.RequiredArgsConstructor;
+import ma.ensaj.proptech.document.RapportTechnique;
 import ma.ensaj.proptech.dto.response.CorrectionResponse;
 import ma.ensaj.proptech.dto.response.InterventionResponse;
+import ma.ensaj.proptech.dto.response.RapportTechniqueResponse;
 import ma.ensaj.proptech.dto.response.UtilisateurResponse;
 import ma.ensaj.proptech.entity.CorrectionIntervention;
 import ma.ensaj.proptech.entity.Incident;
 import ma.ensaj.proptech.entity.Intervention;
+import ma.ensaj.proptech.entity.OutboxEvent;
 import ma.ensaj.proptech.entity.Utilisateur;
 import ma.ensaj.proptech.exception.ResourceNotFoundException;
 import ma.ensaj.proptech.mapper.MaintenanceMapper;
@@ -22,7 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static ma.ensaj.proptech.service.MaintenanceAcces.*;
 
@@ -38,6 +45,8 @@ public class InterventionService {
     private final MaintenanceAcces acces;
     private final MaintenanceMapper mapper;
     private final UtilisateurMapper utilisateurMapper;
+    private final MaintenanceOutboxService outboxService;
+    private final RapportTechniqueService rapportTechniqueService;
 
 
     // Liste des prestataires proposes au gestionnaire
@@ -126,6 +135,7 @@ public class InterventionService {
 
 
     // Detail : gestionnaire, ou prestataire affecte
+    // Les droits sont verifies via Oracle avant toute lecture MongoDB.
     public InterventionResponse detail(Long id, String email) {
 
         Utilisateur utilisateur = acces.utilisateur(email);
@@ -133,7 +143,28 @@ public class InterventionService {
 
         verifierLecture(intervention, utilisateur);
 
-        return mapper.toResponse(intervention);
+        Optional<RapportTechnique> rapport = rapportTechniqueService.dernierRapport(id);
+        Optional<OutboxEvent> outbox = outboxService.dernierEvenement(id);
+
+        return mapper.toResponse(
+                intervention,
+                rapport.orElse(null),
+                outbox.orElse(null));
+    }
+
+
+    // Historique des versions du rapport technique (MongoDB, apres controle Oracle)
+    public List<RapportTechniqueResponse> historiqueRapports(Long id, String email) {
+
+        Utilisateur utilisateur = acces.utilisateur(email);
+        Intervention intervention = trouver(id);
+
+        verifierLecture(intervention, utilisateur);
+
+        return rapportTechniqueService.historiqueRapports(id)
+                .stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 
 
@@ -151,12 +182,22 @@ public class InterventionService {
     }
 
 
-    // Le prestataire fait avancer son intervention :
-    // AFFECTEE -> EN_COURS, puis EN_COURS -> TERMINEE
-    @Transactional
     public InterventionResponse avancer(Long id, String email,
             LocalDate dateDebut, LocalDate dateFin,
             String rapport, BigDecimal cout) {
+
+        return avancer(id, email, dateDebut, dateFin, rapport, cout, null, null, null);
+    }
+
+
+    // Le prestataire fait avancer son intervention :
+    // AFFECTEE -> EN_COURS, puis EN_COURS -> TERMINEE (+ OutboxEvent vers MongoDB)
+    @Transactional
+    public InterventionResponse avancer(Long id, String email,
+            LocalDate dateDebut, LocalDate dateFin,
+            String rapport, BigDecimal cout,
+            String checklistBrut, String referencesPiecesBrut,
+            Map<String, Object> detailsCategorie) {
 
         Utilisateur prestataire = acces.exigerRole(email, PRESTATAIRE);
         Intervention intervention = trouver(id);
@@ -177,6 +218,7 @@ public class InterventionService {
                 intervention.setDateDebut(
                     dateDebut != null ? dateDebut : LocalDate.now());
                 intervention.setStatut(Intervention.EN_COURS);
+                return mapper.toResponse(intervention);
             }
 
             case Intervention.EN_COURS -> {
@@ -193,17 +235,26 @@ public class InterventionService {
                 }
                 verifierCout(cout);
 
-                intervention.setRapport(rapport.trim());
                 intervention.setDateFin(dateFin);
                 intervention.setCout(cout);
                 intervention.setStatut(Intervention.TERMINEE);
+
+                outboxService.enregistrerRapport(
+                        intervention,
+                        prestataire.getId(),
+                        OutboxEvent.TYPE_RAPPORT_SOUMIS,
+                        rapport.trim(),
+                        decouperLignes(checklistBrut),
+                        decouperVirgulesOuLignes(referencesPiecesBrut),
+                        detailsCategorie);
+
+                OutboxEvent outbox = outboxService.dernierEvenement(id).orElse(null);
+                return mapper.toResponse(intervention, null, outbox);
             }
 
             default -> throw new IllegalStateException(
                 "Intervention deja terminee, en attente de cloture");
         }
-
-        return mapper.toResponse(intervention);
     }
 
 
@@ -237,11 +288,21 @@ public class InterventionService {
     }
 
 
+    public InterventionResponse corriger(Long id, String email, String motif,
+            LocalDate dateDebut, LocalDate dateFin,
+            String rapport, BigDecimal cout) {
+
+        return corriger(id, email, motif, dateDebut, dateFin, rapport, cout, null, null, null);
+    }
+
+
     // RG03 : correction tracee d'une intervention cloturee
     @Transactional
     public InterventionResponse corriger(Long id, String email, String motif,
             LocalDate dateDebut, LocalDate dateFin,
-            String rapport, BigDecimal cout) {
+            String rapport, BigDecimal cout,
+            String checklistBrut, String referencesPiecesBrut,
+            Map<String, Object> detailsCategorie) {
 
         Utilisateur auteur = acces.exigerRole(email, GESTIONNAIRE);
         Intervention intervention = trouver(id);
@@ -256,8 +317,12 @@ public class InterventionService {
                 "Motif obligatoire (500 caracteres maximum)");
         }
 
-        if (dateDebut == null && dateFin == null
-                && (rapport == null || rapport.isBlank()) && cout == null) {
+        boolean rapportModifie = (rapport != null && !rapport.isBlank())
+                || (checklistBrut != null && !checklistBrut.isBlank())
+                || (referencesPiecesBrut != null && !referencesPiecesBrut.isBlank())
+                || (detailsCategorie != null && !detailsCategorie.isEmpty());
+
+        if (dateDebut == null && dateFin == null && !rapportModifie && cout == null) {
             throw new IllegalArgumentException("Aucune valeur a corriger");
         }
 
@@ -265,13 +330,14 @@ public class InterventionService {
             verifierCout(cout);
         }
 
-        String anciennes = formater(intervention);
+        Optional<RapportTechnique> precedent = rapportModifie
+                ? rapportTechniqueService.dernierRapport(id)
+                : Optional.empty();
+
+        String anciennes = formater(intervention, precedent.map(RapportTechnique::getObservations).orElse(null));
 
         if (dateDebut != null) intervention.setDateDebut(dateDebut);
         if (dateFin != null) intervention.setDateFin(dateFin);
-        if (rapport != null && !rapport.isBlank()) {
-            intervention.setRapport(rapport.trim());
-        }
         if (cout != null) intervention.setCout(cout);
 
         if (intervention.getDateDebut() != null && intervention.getDateFin() != null
@@ -280,16 +346,61 @@ public class InterventionService {
                 "La date de fin precede la date de debut");
         }
 
+        String nouvellesObservations = null;
+        Integer nouvelleVersion = null;
+        if (rapportModifie) {
+            String observations = (rapport != null && !rapport.isBlank())
+                    ? rapport.trim()
+                    : precedent.map(RapportTechnique::getObservations).orElse(null);
+
+            if (observations == null || observations.isBlank()) {
+                throw new IllegalArgumentException("Observations du rapport obligatoires");
+            }
+
+            List<String> checklist = (checklistBrut != null && !checklistBrut.isBlank())
+                    ? decouperLignes(checklistBrut)
+                    : precedent.map(RapportTechnique::getChecklist).orElse(List.of());
+
+            List<String> pieces = (referencesPiecesBrut != null && !referencesPiecesBrut.isBlank())
+                    ? decouperVirgulesOuLignes(referencesPiecesBrut)
+                    : precedent.map(RapportTechnique::getReferencesPieces).orElse(List.of());
+
+            nouvelleVersion = outboxService.enregistrerRapport(
+                    intervention,
+                    auteur.getId(),
+                    OutboxEvent.TYPE_RAPPORT_CORRIGE,
+                    observations,
+                    checklist,
+                    pieces,
+                    detailsCategorie);
+            nouvellesObservations = observations;
+        }
+
+        String nouvelles = formater(intervention,
+                nouvelleVersion != null
+                        ? "v" + nouvelleVersion + ": " + nouvellesObservations
+                        : null);
+
         CorrectionIntervention correction = new CorrectionIntervention();
         correction.setIntervention(intervention);
         correction.setAuteur(auteur);
         correction.setMotif(motif.trim());
         correction.setAnciennesValeurs(anciennes);
-        correction.setNouvellesValeurs(formater(intervention));
-        correction.setDateCorrection(LocalDateTime.now());
+        correction.setNouvellesValeurs(nouvelles);
+        correction.setDateCorrection(LocalDateTime.now(ZoneOffset.UTC));
         correctionRepository.save(correction);
 
-        return mapper.toResponse(intervention);
+        OutboxEvent outbox = outboxService.dernierEvenement(id).orElse(null);
+        return mapper.toResponse(intervention, precedent.orElse(null), outbox);
+    }
+
+
+    // Relance controlee d'un rapport en echec (FAILED) ou en attente de reprise
+    @Transactional
+    public void relancerSynchronisationRapport(Long id, String email) {
+        acces.exigerRole(email, GESTIONNAIRE);
+        trouver(id);
+        outboxService.relancerIntervention(id);
     }
 
 
@@ -320,11 +431,31 @@ public class InterventionService {
         }
     }
 
-    private String formater(Intervention i) {
+    private String formater(Intervention i, String infoRapport) {
 
         return "dateDebut=" + i.getDateDebut()
              + "; dateFin=" + i.getDateFin()
              + "; cout=" + i.getCout()
-             + "; rapport=" + i.getRapport();
+             + (infoRapport != null ? "; rapport=" + infoRapport : "");
+    }
+
+    private List<String> decouperLignes(String brut) {
+        if (brut == null || brut.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(brut.split("\\R"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    private List<String> decouperVirgulesOuLignes(String brut) {
+        if (brut == null || brut.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(brut.split("[,\\r\\n]+"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 }

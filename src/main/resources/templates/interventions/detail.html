@@ -23,10 +23,45 @@
     </li>
 </ul>
 
-<h2>Rapport</h2>
-<p th:if="${intervention.rapport() == null}">Pas encore de rapport.</p>
-<p th:if="${intervention.rapport() != null}" th:text="${intervention.rapport()}"
-   style="white-space:pre-wrap"></p>
+<h2>Rapport technique (MongoDB)</h2>
+<p>
+    Synchronisation : <b th:text="${intervention.syncStatut()}"></b>
+    <span th:if="${intervention.syncTentatives() > 0}"
+          th:text="'(' + ${intervention.syncTentatives()} + ' tentative(s))'"></span>
+</p>
+<p th:if="${intervention.syncErreur() != null}"
+   th:text="'Derniere erreur : ' + ${intervention.syncErreur()}" style="color:red"></p>
+
+<form th:if="${gestionnaire and intervention.syncStatut() == 'FAILED'}"
+      th:action="@{/interventions/{id}/relancer-rapport(id=${intervention.id()})}" method="post">
+    <button type="submit">Relancer la synchronisation</button>
+</form>
+
+<p th:if="${intervention.rapportTechnique() == null and intervention.syncStatut() == 'AUCUN'}">
+    Pas encore de rapport.
+</p>
+<p th:if="${intervention.rapportTechnique() == null and intervention.syncStatut() != 'AUCUN'}">
+    Rapport en attente de projection dans MongoDB (ou MongoDB indisponible).
+</p>
+
+<div th:if="${intervention.rapportTechnique() != null}">
+    <p><small>
+        Version <span th:text="${intervention.rapportTechnique().version()}"></span>
+        - Categorie : <span th:text="${intervention.rapportTechnique().categorie()}"></span>
+        - Mis a jour le <span th:text="${#temporals.format(intervention.rapportTechnique().updatedAt(), 'dd/MM/yyyy HH:mm')}"></span>
+    </small></p>
+    <p th:text="${intervention.rapportTechnique().observations()}" style="white-space:pre-wrap"></p>
+    <div th:if="${!#lists.isEmpty(intervention.rapportTechnique().checklist())}">
+        <strong>Checklist :</strong>
+        <ul>
+            <li th:each="item : ${intervention.rapportTechnique().checklist()}" th:text="${item}"></li>
+        </ul>
+    </div>
+    <div th:if="${!#lists.isEmpty(intervention.rapportTechnique().referencesPieces())}">
+        <strong>References de pieces :</strong>
+        <span th:text="${#strings.listJoin(intervention.rapportTechnique().referencesPieces(), ', ')}"></span>
+    </div>
+</div>
 
 <!-- Prestataire : demarrer puis terminer -->
 <div th:unless="${gestionnaire}">
@@ -46,8 +81,12 @@
            <input type="date" name="dateFin" required></p>
         <p><label>Cout (MAD)</label><br>
            <input type="number" name="cout" step="0.01" min="0" required></p>
-        <p><label>Rapport</label><br>
+        <p><label>Observations du rapport</label><br>
            <textarea name="rapport" rows="5" cols="50" required></textarea></p>
+        <p><label>Checklist (une ligne par element, optionnel)</label><br>
+           <textarea name="checklist" rows="3" cols="50"></textarea></p>
+        <p><label>References de pieces (separees par virgule, optionnel)</label><br>
+           <input type="text" name="referencesPieces" size="50"></p>
         <button type="submit">Marquer comme terminee</button>
     </form>
 </div>
@@ -71,7 +110,9 @@
             <p><label>Date de debut</label><br><input type="date" name="dateDebut"></p>
             <p><label>Date de fin</label><br><input type="date" name="dateFin"></p>
             <p><label>Cout (MAD)</label><br><input type="number" name="cout" step="0.01" min="0"></p>
-            <p><label>Rapport</label><br><textarea name="rapport" rows="4" cols="50"></textarea></p>
+            <p><label>Observations du rapport</label><br><textarea name="rapport" rows="4" cols="50"></textarea></p>
+            <p><label>Checklist (une ligne par element)</label><br><textarea name="checklist" rows="3" cols="50"></textarea></p>
+            <p><label>References de pieces (separees par virgule)</label><br><input type="text" name="referencesPieces" size="50"></p>
             <p><small>Laissez vide les champs qui ne changent pas.</small></p>
             <button type="submit">Enregistrer la correction</button>
         </form>

@@ -18,17 +18,20 @@ public record IndicateursResponse(
     BigDecimal revenusConfirmes,
     BigDecimal impayes,
     long echeancesEnRetard,
+    BigDecimal resultatNet,
 
     int nbBiens,
     int nbBiensOccupes,
     int nbBiensVacants,
     int tauxOccupationPct,
+    int tauxVacancePct,
 
     long nbInterventions,
     long nbInterventionsCloturees,
     BigDecimal coutInterventions,
 
-    List<LigneBien> biens
+    List<LigneBien> biens,
+    List<SerieMensuelle> seriesMensuelles
 
 ) {
 
@@ -36,6 +39,14 @@ public record IndicateursResponse(
         String reference,
         String adresse,
         boolean occupe,
+        BigDecimal loyersAttendus,
+        BigDecimal revenusConfirmes,
+        BigDecimal impayes,
+        BigDecimal coutInterventions
+    ) {}
+
+    public record SerieMensuelle(
+        String mois,
         BigDecimal loyersAttendus,
         BigDecimal revenusConfirmes,
         BigDecimal impayes,

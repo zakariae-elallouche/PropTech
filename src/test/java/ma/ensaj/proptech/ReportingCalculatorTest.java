@@ -161,6 +161,7 @@ class ReportingCalculatorTest {
         assertEquals(1, r.nbBiensOccupes());
         assertEquals(1, r.nbBiensVacants());
         assertEquals(50, r.tauxOccupationPct());
+        assertEquals(50, r.tauxVacancePct());
         assertTrue(r.biens().get(0).occupe());
         assertFalse(r.biens().get(1).occupe());
     }
@@ -171,6 +172,7 @@ class ReportingCalculatorTest {
             Set.of(), List.of());
 
         assertEquals(0, r.tauxOccupationPct());
+        assertEquals(0, r.tauxVacancePct());
         assertEquals(0, r.pctRevenus());
     }
 
@@ -193,7 +195,41 @@ class ReportingCalculatorTest {
         assertEquals(4, r.nbInterventions());
         assertEquals(2, r.nbInterventionsCloturees());
         assertEquals(new BigDecimal("500.00"), r.coutInterventions());
+        assertEquals(new BigDecimal("-500.00"), r.resultatNet());
         assertEquals(new BigDecimal("500.00"),
             r.biens().get(0).coutInterventions());
+    }
+
+    @Test
+    void calculeResultatNetEtSeriesMensuelles() {
+        Bien b = bien(1, "B1");
+        Echeance janvier = echeance(10, b, "2026-01", "3800.00",
+            LocalDate.of(2026, 1, 5));
+        Echeance fevrier = echeance(11, b, "2026-02", "3800.00",
+            LocalDate.of(2026, 2, 5));
+
+        List<Paiement> paiements = List.of(
+            paiement(janvier, "3800.00", StatutPaiement.CONFIRME));
+        List<Intervention> interventions = List.of(
+            intervention(b, Intervention.CLOTUREE, "600.00",
+                LocalDate.of(2026, 1, 15)));
+
+        IndicateursResponse r = calculateur.calculer(
+            List.of(b),
+            List.of(janvier, fevrier),
+            paiements,
+            Set.of(1L),
+            interventions,
+            LocalDate.of(2026, 1, 1),
+            LocalDate.of(2026, 2, 28),
+            AUJOURDHUI);
+
+        assertEquals(new BigDecimal("3200.00"), r.resultatNet());
+        assertEquals(2, r.seriesMensuelles().size());
+        assertEquals("2026-01", r.seriesMensuelles().get(0).mois());
+        assertEquals(new BigDecimal("3800.00"), r.seriesMensuelles().get(0).revenusConfirmes());
+        assertEquals(new BigDecimal("600.00"), r.seriesMensuelles().get(0).coutInterventions());
+        assertEquals("2026-02", r.seriesMensuelles().get(1).mois());
+        assertEquals(new BigDecimal("3800.00"), r.seriesMensuelles().get(1).impayes());
     }
 }

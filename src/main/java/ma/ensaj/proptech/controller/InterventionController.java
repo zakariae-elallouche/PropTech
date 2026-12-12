@@ -47,6 +47,8 @@ public class InterventionController {
 
         model.addAttribute("intervention",
                 interventionService.detail(id, principal.getName()));
+        model.addAttribute("historiqueRapports",
+                interventionService.historiqueRapports(id, principal.getName()));
         model.addAttribute("gestionnaire", gestionnaire);
 
         if (gestionnaire) {
@@ -66,13 +68,16 @@ public class InterventionController {
             @RequestParam(required = false)
                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin,
             @RequestParam(required = false) String rapport,
+            @RequestParam(required = false) String checklist,
+            @RequestParam(required = false) String referencesPieces,
             @RequestParam(required = false) BigDecimal cout,
             Principal principal,
             RedirectAttributes redirect) {
 
         return executer(id, redirect, () ->
             interventionService.avancer(
-                id, principal.getName(), dateDebut, dateFin, rapport, cout),
+                id, principal.getName(), dateDebut, dateFin,
+                rapport, cout, checklist, referencesPieces, null),
             "Intervention mise a jour");
     }
 
@@ -97,14 +102,28 @@ public class InterventionController {
             @RequestParam(required = false)
                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin,
             @RequestParam(required = false) String rapport,
+            @RequestParam(required = false) String checklist,
+            @RequestParam(required = false) String referencesPieces,
             @RequestParam(required = false) BigDecimal cout,
             Principal principal,
             RedirectAttributes redirect) {
 
         return executer(id, redirect, () ->
             interventionService.corriger(
-                id, principal.getName(), motif, dateDebut, dateFin, rapport, cout),
+                id, principal.getName(), motif, dateDebut, dateFin,
+                rapport, cout, checklist, referencesPieces, null),
             "Correction enregistree");
+    }
+
+
+    @PostMapping("/{id}/relancer-rapport")
+    @PreAuthorize("hasRole('GESTIONNAIRE')")
+    public String relancerRapport(@PathVariable Long id,
+            Principal principal, RedirectAttributes redirect) {
+
+        return executer(id, redirect, () ->
+            interventionService.relancerSynchronisationRapport(id, principal.getName()),
+            "Synchronisation du rapport relancee");
     }
 
 

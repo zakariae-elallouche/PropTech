@@ -3,16 +3,20 @@ package ma.ensaj.proptech.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import lombok.RequiredArgsConstructor;
 import ma.ensaj.proptech.dto.response.IndicateursResponse;
 import ma.ensaj.proptech.dto.response.IndicateursResponse.LigneBien;
+import ma.ensaj.proptech.dto.response.IndicateursResponse.SerieMensuelle;
 import ma.ensaj.proptech.entity.Bien;
 import ma.ensaj.proptech.entity.Echeance;
 import ma.ensaj.proptech.entity.Intervention;
@@ -36,6 +40,7 @@ public class ReportingCalculator {
 
     private static final BigDecimal ZERO =
         BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    private static final long MAX_MOIS_CONTINUS = 24L;
 
     private final PaiementSoldeCalculator soldeCalculator;
 
@@ -60,6 +65,8 @@ public class ReportingCalculator {
         for (Bien bien : biens) {
             parBien.put(bien.getId(), new Cumul());
         }
+
+        Map<String, Cumul> parMois = initialiserMois(debut, fin);
 
         // Paiements regroupes par echeance
         Map<Long, List<PaiementExistant>> paiementsParEcheance = new HashMap<>();
@@ -99,6 +106,14 @@ public class ReportingCalculator {
                 cumul.confirme = cumul.confirme.add(recu);
                 cumul.impaye = cumul.impaye.add(impaye);
             }
+
+            String mois = e.getPeriode() != null && !e.getPeriode().isBlank()
+                ? e.getPeriode()
+                : YearMonth.from(e.getDateLimite()).toString();
+            Cumul cumulMois = parMois.computeIfAbsent(mois, k -> new Cumul());
+            cumulMois.attendu = cumulMois.attendu.add(e.getMontant());
+            cumulMois.confirme = cumulMois.confirme.add(recu);
+            cumulMois.impaye = cumulMois.impaye.add(impaye);
         }
 
         // Interventions
@@ -122,6 +137,10 @@ public class ReportingCalculator {
                 if (cumul != null) {
                     cumul.cout = cumul.cout.add(i.getCout());
                 }
+
+                String mois = YearMonth.from(i.getDateFin()).toString();
+                Cumul cumulMois = parMois.computeIfAbsent(mois, k -> new Cumul());
+                cumulMois.cout = cumulMois.cout.add(i.getCout());
             }
         }
 
@@ -149,16 +168,47 @@ public class ReportingCalculator {
                 arrondi(c.cout)));
         }
 
-        int taux = nbBiens == 0
+        int tauxOccupation = nbBiens == 0
             ? 0
             : Math.round(100f * nbOccupes / nbBiens);
+        int tauxVacance = nbBiens == 0 ? 0 : 100 - tauxOccupation;
+
+        BigDecimal resultatNet = arrondi(confirme.subtract(cout));
+
+        List<SerieMensuelle> series = parMois.entrySet().stream()
+            .map(entry -> new SerieMensuelle(
+                entry.getKey(),
+                arrondi(entry.getValue().attendu),
+                arrondi(entry.getValue().confirme),
+                arrondi(entry.getValue().impaye),
+                arrondi(entry.getValue().cout)))
+            .toList();
 
         return new IndicateursResponse(
             debut, fin, aujourdhui,
-            arrondi(attendu), arrondi(confirme), arrondi(impayes), enRetard,
-            nbBiens, nbOccupes, nbBiens - nbOccupes, taux,
+            arrondi(attendu), arrondi(confirme), arrondi(impayes), enRetard, resultatNet,
+            nbBiens, nbOccupes, nbBiens - nbOccupes, tauxOccupation, tauxVacance,
             nbInterventions, nbCloturees, arrondi(cout),
-            lignes);
+            lignes, series);
+    }
+
+
+    private Map<String, Cumul> initialiserMois(LocalDate debut, LocalDate fin) {
+        Map<String, Cumul> parMois = new TreeMap<>();
+        if (debut == null || fin == null || debut.isAfter(fin)) {
+            return parMois;
+        }
+        YearMonth start = YearMonth.from(debut);
+        YearMonth end = YearMonth.from(fin);
+        long nbMois = ChronoUnit.MONTHS.between(start, end) + 1;
+        if (nbMois <= MAX_MOIS_CONTINUS) {
+            YearMonth courant = start;
+            while (!courant.isAfter(end)) {
+                parMois.put(courant.toString(), new Cumul());
+                courant = courant.plusMonths(1);
+            }
+        }
+        return parMois;
     }
 
 

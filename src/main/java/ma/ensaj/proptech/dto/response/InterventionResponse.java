@@ -13,6 +13,11 @@ public record InterventionResponse(
     BigDecimal cout,
     String statut,
     Long incidentId,
-    String prestataireEmail
+    String prestataireEmail,
+    RapportTechniqueResponse rapportTechnique,
+    String syncStatut,
+    int syncTentatives,
+    String syncErreur,
+    String outboxEventId
 
 ) {}

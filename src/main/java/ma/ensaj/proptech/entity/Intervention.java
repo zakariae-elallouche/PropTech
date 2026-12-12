@@ -27,9 +27,6 @@ public class Intervention {
     @Column(length = 2000)
     private String description;
 
-    @Lob
-    private String rapport;
-
     @Column(name = "date_debut")
     private LocalDate dateDebut;
 

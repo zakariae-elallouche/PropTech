@@ -13,6 +13,7 @@ import ma.ensaj.proptech.entity.Echeance;
 import ma.ensaj.proptech.entity.Intervention;
 import ma.ensaj.proptech.entity.Paiement;
 import ma.ensaj.proptech.entity.StatutContrat;
+import ma.ensaj.proptech.entity.StatutVersionContrat;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -83,15 +84,23 @@ public class ReportingRepository {
     }
 
 
-    // Identifiants des biens ayant aujourd'hui un contrat ACTIF
-    public Set<Long> biensOccupes(Long proprietaireId) {
+    // Identifiants des biens occupes sur la periode [debut, fin] selon la version validee du contrat
+    public Set<Long> biensOccupes(
+            Long proprietaireId, LocalDate debut, LocalDate fin) {
 
         TypedQuery<Long> q = em.createQuery(
-            "select distinct b.id from Contrat c join c.bien b "
-            + "where c.statut = :statut and b.actif = true"
+            "select distinct b.id from VersionContrat v "
+            + "join v.contrat c join c.bien b "
+            + "where c.statut in :statuts "
+            + "and v.statut = :versionStatut "
+            + "and v.dateDebut <= :fin and v.dateFin >= :debut "
+            + "and b.actif = true"
             + filtre(proprietaireId), Long.class);
 
-        q.setParameter("statut", StatutContrat.ACTIF);
+        q.setParameter("statuts", STATUTS_LOYER);
+        q.setParameter("versionStatut", StatutVersionContrat.VALIDEE);
+        q.setParameter("debut", debut);
+        q.setParameter("fin", fin);
         lier(q, proprietaireId);
         return new HashSet<>(q.getResultList());
     }

@@ -27,12 +27,14 @@
 <p><small>Calcule le <span th:text="${#temporals.format(ind.calculeLe(), 'dd/MM/yyyy')}"></span>.
    Seuls les paiements confirmes comptent dans les revenus.</small></p>
 
-<h2>Loyers</h2>
+<h2>Loyers et resultat</h2>
 <ul>
     <li>Loyers attendus : <b th:text="${#numbers.formatDecimal(ind.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
     <li>Revenus confirmes : <b th:text="${#numbers.formatDecimal(ind.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
     <li>Impayes : <b th:text="${#numbers.formatDecimal(ind.impayes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b>
         (<span th:text="${ind.echeancesEnRetard()}"></span> echeance(s) en retard)</li>
+    <li>Resultat net (revenus - interventions) :
+        <b th:text="${#numbers.formatDecimal(ind.resultatNet(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
 </ul>
 
 <div>Revenus confirmes : <span th:text="${ind.pctRevenus()}"></span> %</div>
@@ -45,7 +47,8 @@
     <li>Biens : <span th:text="${ind.nbBiens()}"></span></li>
     <li>Occupes : <span th:text="${ind.nbBiensOccupes()}"></span>
         / Vacants : <span th:text="${ind.nbBiensVacants()}"></span></li>
-    <li>Taux d'occupation : <b th:text="${ind.tauxOccupationPct()}"></b> %</li>
+    <li>Taux d'occupation : <b th:text="${ind.tauxOccupationPct()}"></b> %
+        / Taux de vacance : <b th:text="${ind.tauxVacancePct()}"></b> %</li>
 </ul>
 
 <h2>Interventions</h2>
@@ -55,6 +58,25 @@
     <li>Cout des interventions terminees sur la periode :
         <b th:text="${#numbers.formatDecimal(ind.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
 </ul>
+
+<h2>Evolution mensuelle</h2>
+<p th:if="${#lists.isEmpty(ind.seriesMensuelles())}">Aucune donnee mensuelle.</p>
+<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(ind.seriesMensuelles())}">
+    <thead>
+    <tr>
+        <th>Mois</th><th>Attendus</th><th>Confirmes</th><th>Impayes</th><th>Couts interventions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="m : ${ind.seriesMensuelles()}">
+        <td th:text="${m.mois()}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(m.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(m.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(m.impayes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(m.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+    </tr>
+    </tbody>
+</table>
 
 <h2>Detail par bien</h2>
 <p th:if="${#lists.isEmpty(ind.biens())}">Aucun bien.</p>
