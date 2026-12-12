@@ -1,18 +1,19 @@
 # Démonstration locale F2/F3
 
-Depuis PowerShell, ouvrir le lanceur local qui charge les secrets DPAPI du compte Windows. Pour les PDF, choisir un répertoire privé, dédié, hors du projet et hors des ressources statiques. Le répertoire racine doit exister et être accessible uniquement aux comptes Windows autorisés.
+Préparer les variables d’environnement du projet via le lanceur sécurisé de votre poste. Utiliser un schéma de développement dédié, vérifier les migrations disponibles et sauvegarder la base avant de lancer Flyway. Pour les photos, suivre [le guide des galeries](PHOTOS_SIGNATURE.md). Adapter le port si nécessaire.
 
 ~~~powershell
+$env:SERVER_PORT = '8081'
 $env:PROPTECH_DOCUMENTS_RACINE = Join-Path $env:LOCALAPPDATA 'PropTech-local\documents-prives'
 New-Item -ItemType Directory -Force -Path $env:PROPTECH_DOCUMENTS_RACINE | Out-Null
-$env:SPRING_FLYWAY_ENABLED = 'false'
-& "$env:USERPROFILE\.codex\visualizations\2026\11\30\01a22e52-edfd-7d53-9f83-00915070ac37\PropTech-local.ps1" -Demarrer
+$env:SPRING_FLYWAY_ENABLED = 'true'
+.\mvnw.cmd spring-boot:run
 ~~~
 
-Utiliser ce lanceur avec le schéma local déjà migré et le port 8081 libre. L’instance en cours peut être utilisée directement.
+Pour les étapes de visite et de candidature, attendre la disponibilité du journal [Outbox](PROPOSITION_OUTBOX_F3.md).
 
 1. Ouvrir [la connexion](http://localhost:8081/login) avec le compte AGENT de démonstration. Sur le [tableau de bord](http://localhost:8081/dashboard), les totaux proviennent des dossiers accessibles à cet agent.
-2. Consulter [Mes annonces](http://localhost:8081/annonces/mes-annonces). Conserver le [brouillon 13](http://localhost:8081/annonces/13). Pour une démonstration de publication, utiliser une autre annonce complète sur un bien disponible.
+2. Consulter [Mes annonces](http://localhost:8081/annonces/mes-annonces). Pour une démonstration de publication, créer une annonce de test complète sur un bien disponible.
 3. Ajouter un créneau futur dans le [Smart Calendar](http://localhost:8081/creneaux-agents).
 4. Avec un compte CANDIDAT actif dans une autre session de navigateur, ouvrir le [catalogue](http://localhost:8081/annonces/catalogue). Choisir une offre publiée et une date de visite. Réserver une partie de la plage affichée.
 5. Dans [Mes visites](http://localhost:8081/visites), confirmer avec l’agent. Vérifier la disparition de cet intervalle libre côté candidat. Les actions d’annulation et de résultat dépendent de l’heure et du statut.
@@ -25,3 +26,5 @@ Utiliser ce lanceur avec le schéma local déjà migré et le port 8081 libre. L
 ## Intégration du mapping Oracle
 
 OracleBooleanConverter applique le mapping numérique des booléens JPA aux colonnes Oracle NUMBER(1). Le test UtilisateurBooleanMappingTest vérifie la lecture et l’écriture de l’attribut actif. Ce correctif commun reste à valider avec le Membre 1 lors de l’intégration, notamment pour éviter deux convertisseurs automatiques sur les mêmes attributs.
+
+Pour les photos, vérifier la migration V7 et suivre [le guide des galeries](PHOTOS_SIGNATURE.md).
