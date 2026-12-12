@@ -17,7 +17,10 @@ public class CandidatureController {
     private final PieceCandidatureService pieces;
     @GetMapping
     public String liste(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int taille,Model model){
-        model.addAttribute("pagination",dossiers.consulter(page,taille));
+        var pagination = dossiers.consulter(page,taille);
+        model.addAttribute("pagination", pagination);
+        model.addAttribute("colonnes", pagination.getContent().stream()
+                .collect(java.util.stream.Collectors.groupingBy(ma.ensaj.proptech.dto.response.DossierResponse::statut)));
         model.addAttribute("etats",StatutCandidature.values()); return "candidatures/pipeline";
     }
     @GetMapping("/{id}") public String detail(@PathVariable Long id,Model model){

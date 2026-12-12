@@ -16,8 +16,13 @@ public class EspaceAgentController {
     public String dashboard(Model model){
         model.addAttribute("publiees",annonces.listerMesAnnonces(StatutAnnonce.PUBLIEE,0,1).getTotalElements());
         model.addAttribute("brouillons",annonces.listerMesBrouillons(0,1).getTotalElements());
-        model.addAttribute("totalVisites",visites.consulter(0,1).getTotalElements());
-        model.addAttribute("totalDossiers",dossiers.consulter(0,1).getTotalElements());
+        var rendezVous = visites.consulter(0, 4);
+        var derniersDossiers = dossiers.consulter(0, 4);
+        model.addAttribute("totalVisites", rendezVous.getTotalElements());
+        model.addAttribute("totalDossiers", derniersDossiers.getTotalElements());
+        model.addAttribute("derniersDossiers", derniersDossiers.getContent());
+        model.addAttribute("visitesSemaine", visites.calendrier(java.time.LocalDate.now().atStartOfDay(),
+                java.time.LocalDate.now().plusDays(7).atStartOfDay()));
         return "espace/dashboard";
     }
 }

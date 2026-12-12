@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fiche de visite · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}"></head>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"><head>
+  <link th:replace="~{fragments/branding :: favicon}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fiche de visite · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+  <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
+</head>
 <body><nav th:replace="~{espace/navigation :: menu}"></nav><main class="container">
 <a th:href="@{/visites}">Retour aux visites</a><article class="card detail"><p th:text="|Visite nº ${visite.id}|"></p>
 <h1 th:text="${visite.titreAnnonce}"></h1><span class="badge" th:text="${visite.statut}"></span>

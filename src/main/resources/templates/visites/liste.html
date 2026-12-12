@@ -1,13 +1,18 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org"><head>
+  <link th:replace="~{fragments/branding :: favicon}">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Mes visites · PropTech</title><link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+
+  <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
 </head><body><nav th:replace="~{espace/navigation :: menu}"></nav>
-<header class="topbar"><div class="container bar-content"><strong class="brand">PropTech</strong><span>Visites</span></div></header>
+
 <main class="container">
   <p class="trail"><a th:href="@{/annonces/catalogue}">Catalogue des locations</a></p>
   <h1>Mes visites</h1><p class="avis succes" th:if="${succes}" th:text="${succes}"></p>
-  <p th:if="${pagination.empty}">Aucune visite à afficher.</p>
+  <div class="vide card" th:if="${pagination.empty}"><svg th:replace="~{espace/illustrations :: maison}"></svg>
+    <p>Aucune visite à afficher.</p><a th:if="${agent}" th:href="@{/creneaux-agents}">Ouvrir mon agenda</a>
+    <a th:unless="${agent}" th:href="@{/annonces/catalogue}">Parcourir les offres</a></div>
   <article class="card detail" th:each="v : ${pagination.content}">
     <span class="badge" th:text="${v.statut}"></span><h2><a th:href="@{/visites/{id}(id=${v.id})}" th:text="${v.titreAnnonce}"></a></h2>
     <p th:text="|${#temporals.format(v.debut,'dd/MM/yyyy HH:mm')} – ${#temporals.format(v.fin,'dd/MM/yyyy HH:mm')}|"></p>
