@@ -1,6 +1,12 @@
 package ma.ensaj.proptech.controller.mvc;
 
 import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import ma.ensaj.proptech.service.PhotoAnnonceService;
 import ma.ensaj.proptech.dto.request.FiltreCatalogue;
 import ma.ensaj.proptech.entity.StatutAnnonce;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +28,15 @@ import java.math.BigDecimal;
 @Controller @RequestMapping("/annonces") @RequiredArgsConstructor
 public class AnnonceController {
     private final AnnonceService annonces;
+    private final PhotoAnnonceService photos;
+
+    @GetMapping("/{id}/photos/{photoId}")
+    public ResponseEntity<byte[]> photo(@PathVariable Long id, @PathVariable Long photoId) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(MediaType.IMAGE_JPEG)
+                .body(photos.lire(id, photoId));
+    }
     private final AnnonceMapper mapper;
     private final ma.ensaj.proptech.security.UtilisateurCourant courant;
 
@@ -68,6 +83,7 @@ public class AnnonceController {
         model.addAttribute("statut", statut);
         model.addAttribute("etats", StatutAnnonce.values());
         model.addAttribute("pagination", resultats);
+        model.addAttribute("couvertures", photos.couvertures(resultats));
         return "annonces/mes-brouillons";
     }
 
@@ -79,7 +95,9 @@ public class AnnonceController {
             courant.exigerLecteurCatalogue();
             reponse.setStatus(400);
         } else {
-            model.addAttribute("pagination", annonces.catalogue(filtre, page, taille));
+            var resultats = annonces.catalogue(filtre, page, taille);
+            model.addAttribute("pagination", resultats);
+            model.addAttribute("couvertures", photos.couvertures(resultats));
         }
         return "annonces/catalogue";
     }
@@ -105,6 +123,10 @@ public class AnnonceController {
     @PostMapping({"", "/{annonceId}/modifier"})
     public String enregistrer(@PathVariable(required = false) Long annonceId,
             @Valid @ModelAttribute("formulaire") AnnonceFormulaire formulaire, BindingResult resultat,
+            @RequestParam(required=false) List<MultipartFile> fichiers,
+            @RequestParam(required=false) List<Long> retraits,
+            @RequestParam(defaultValue="") String principale,
+            @RequestParam(defaultValue="") String versionPhotos,
             @RequestParam(defaultValue = "0") int biensPage, Model model) {
         // Also authorize invalid submissions: no view of another agent's draft on error.
         if (annonceId != null) {
@@ -115,8 +137,11 @@ public class AnnonceController {
         chargerBiens(model, biensPage);
         if (!resultat.hasErrors()) {
             try {
-                var annonce = annonceId == null ? annonces.creerBrouillon(formulaire)
-                        : annonces.modifierBrouillon(annonceId, formulaire);
+                var annonce = photos.enregistrer(annonceId, formulaire,
+                        fichiers == null ? List.of() : fichiers.stream()
+                                .filter(f -> !f.isEmpty() || org.springframework.util.StringUtils.hasText(f.getOriginalFilename()))
+                                .toList(),
+                        retraits == null ? List.of() : retraits, principale, versionPhotos);
                 return "redirect:/annonces/" + annonce.id();
             } catch (IllegalArgumentException e) {
                 resultat.reject("annonce.invalide", e.getMessage());
@@ -152,11 +177,15 @@ public class AnnonceController {
         var annonce = annonces.consulterMonAnnonce(id);
         model.addAttribute("annonce", annonce);
         model.addAttribute("score", annonce.completude());
+        model.addAttribute("galerie", photos.galerie(id));
         return "annonces/details";
     }
 
     private void chargerBiens(Model model, int page) {
         var resultats = annonces.listerBiensActifs(page, 100);
+        Long id = (Long) model.getAttribute("annonceId");
+        var galerie = id == null ? List.<Long>of() : photos.galerie(id);
+        model.addAttribute("galerie", galerie);
         model.addAttribute("biens", resultats.getContent());
         model.addAttribute("biensPagination", resultats);
         model.addAttribute("biensPage", page);

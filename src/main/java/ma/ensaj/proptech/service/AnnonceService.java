@@ -50,6 +50,8 @@ public class AnnonceService {
                 .orElseThrow(this::introuvable);
         verifierAffectation(annonce.getBien().getId(), agent.getId());
         valider(formulaire);
+        if (!annonce.getBien().getId().equals(formulaire.getBienId()) && annonces.compterPhotos(id) > 0)
+            throw new IllegalArgumentException("Retirez les photos et enregistrez le brouillon avant de changer de bien.");
         appliquerChamps(annonce, formulaire, agent.getId());
         return mapper.toResponse(annonce);
     }

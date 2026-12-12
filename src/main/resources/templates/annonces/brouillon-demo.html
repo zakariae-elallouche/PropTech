@@ -1,16 +1,19 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
+  <link th:replace="~{fragments/branding :: favicon}">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nouvelle annonce · PropTech</title>
   <link rel="stylesheet" href="../../static/css/annonces-brouillon.css" th:href="@{/css/annonces-brouillon.css}">
   <script defer src="../../static/js/annonces-brouillon.js" th:src="@{/js/annonces-brouillon.js}"></script>
+
+  <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
 </head>
 <body>
   <header class="topbar">
     <div class="container bar-content">
-      <strong class="brand"><span class="buildings" aria-hidden="true"></span>PropTech</strong>
+      <a href="/" th:replace="~{fragments/branding :: logo('accueil')}"><img src="../../static/images/branding/proptech.png" width="180" alt="PropTech"></a>
       <span class="workspace">Espace agent immobilier</span>
     </div>
   </header>

@@ -18,6 +18,12 @@ public interface AnnonceRepository extends JpaRepository<Annonce, Long> {
              and d.bloquante = true and d.debut <= a.dateDisponibilite and (d.fin is null or d.fin >= a.dateDisponibilite)))
             """;
 
+    @Query("select count(a) from Annonce a where a.id=:id and a.statut=PUBLIEE and not " + INCOMPATIBLE)
+    long compterVisible(@Param("id") Long id);
+
+    @Query("select count(p) from PhotoAnnonce p where p.annonce.id=:id")
+    long compterPhotos(@Param("id") Long id);
+
     @Query("select a.id from Annonce a where a.statut = PUBLIEE and " + INCOMPATIBLE + " order by a.id")
     java.util.List<Long> trouverIncompatibles(Pageable limite);
 

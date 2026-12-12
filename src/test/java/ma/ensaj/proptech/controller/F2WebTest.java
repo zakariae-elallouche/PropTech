@@ -42,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class F2WebTest {
     @Configuration @EnableWebMvc
     @Import({SecurityConfig.class, PasswordConfig.class, UtilisateurCourant.class,
+            AccueilSignatureController.class, PhotoAnnonceService.class, StockagePhoto.class,
             AnnonceController.class, CreneauAgentController.class, AnnonceApiController.class,
             CreneauAgentApiController.class, AnnonceService.class, CreneauAgentService.class,
             AnnonceMapper.class, CreneauAgentMapper.class, F2ApiExceptionHandler.class, F2MvcExceptionHandler.class})
@@ -50,6 +51,7 @@ class F2WebTest {
         @Bean IdentiteExterneRepository identites() { return mock(IdentiteExterneRepository.class); }
         @Bean BienRepository biens() { return mock(BienRepository.class); }
         @Bean AffectationAgentBienRepository affectations() { return mock(AffectationAgentBienRepository.class); }
+        @Bean PhotoAnnonceRepository photos() { return mock(PhotoAnnonceRepository.class); }
         @Bean AnnonceRepository annonces() { return mock(AnnonceRepository.class); }
         @Bean CreneauAgentRepository creneaux() { return mock(CreneauAgentRepository.class); }
         @Bean CustomUserDetailsService details() { return mock(CustomUserDetailsService.class); }
@@ -76,6 +78,30 @@ class F2WebTest {
     private Bien bien;
     private AnnonceRepository annonces;
     private AffectationAgentBienRepository affectations;
+
+    @Test void accueilSignatureEtRetourPublics() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("accueil-signature"))
+                .andExpect(content().string(containsString("pt-wire")))
+                .andExpect(content().string(containsString("pt-floating")));
+        mvc.perform(head("/")).andExpect(status().isOk());
+        mvc.perform(get("/login")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Revenir à l'accueil")))
+                .andExpect(content().string(containsString("href=\"/\"")));
+        mvc.perform(get("/dashboard")).andExpect(redirectedUrl("/login"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"AGENT", "CANDIDAT"})
+    void connexionDepuisAccueilSelonRole(String role) throws Exception {
+        String secret = UUID.randomUUID().toString();
+        var encoder = contexte.getBean(org.springframework.security.crypto.password.PasswordEncoder.class);
+        var compte = org.springframework.security.core.userdetails.User.withUsername("test@example.org")
+                .password(encoder.encode(secret)).roles(role).build();
+        when(contexte.getBean(CustomUserDetailsService.class).loadUserByUsername(compte.getUsername()))
+                .thenReturn(compte);
+        mvc.perform(post("/login").with(csrf()).param("username", compte.getUsername()).param("password", secret))
+                .andExpect(redirectedUrl(role.equals("AGENT") ? "/dashboard" : "/annonces/catalogue"));
+    }
 
     @BeforeEach void initialiser() {
         contexte = new AnnotationConfigWebApplicationContext(); contexte.setServletContext(new MockServletContext());
@@ -243,6 +269,37 @@ class F2WebTest {
                 .andExpect(model().attributeHasFieldErrors("formulaire", "charges"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/annonces/42\">Annuler")));
         verify(annonces, never()).findPourModification(any(), any(), any());
+    }
+
+    @Test void brouillonIncompletSignaleLesChampsSansConfondreZeroEtAbsence() throws Exception {
+        var a = annonce(agent,bien);
+        a.setCharges(java.math.BigDecimal.ZERO);
+        when(annonces.findAutorisees(eq(7L),eq(StatutAnnonce.BROUILLON),any()))
+                .thenReturn(new PageImpl<>(List.of(a)));
+        mvc.perform(get("/annonces/mes-annonces").with(user(agent.getEmail())))
+                .andExpect(content().string(containsString("Conditions de location")))
+                .andExpect(content().string(containsString("Date de disponibilité")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Charges (0 DH accepté)"))))
+                .andExpect(content().string(containsString("disabled=\"disabled\"")))
+                .andExpect(content().string(containsString(">Modifier</a>")));
+    }
+
+    @ParameterizedTest @ValueSource(strings={"BROUILLON","PUBLIEE","DESACTIVEE"})
+    void actionsDesCartesEtDeLaFicheSelonStatut(String nom) throws Exception {
+        var statut = StatutAnnonce.valueOf(nom);
+        var a = annonce(agent,bien);
+        a.setStatut(statut); a.setConditions("Meublé"); a.setLoyer(java.math.BigDecimal.TEN);
+        a.setCharges(java.math.BigDecimal.ZERO); a.setDateDisponibilite(java.time.LocalDate.of(2030,1,10));
+        when(annonces.findAutorisees(eq(7L),eq(statut),any())).thenReturn(new PageImpl<>(List.of(a)));
+        when(annonces.findByIdAndAgent_Id(42L,7L)).thenReturn(Optional.of(a));
+        for (var page : List.of(get("/annonces/mes-annonces").param("statut",nom),get("/annonces/42"))) {
+            var html = mvc.perform(page.with(user(agent.getEmail()))).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertEquals(statut == StatutAnnonce.BROUILLON, html.contains("/42/modifier"));
+            assertEquals(statut == StatutAnnonce.BROUILLON, html.contains("/42/publier"));
+            assertEquals(statut == StatutAnnonce.PUBLIEE, html.contains("/42/desactiver"));
+            assertEquals(statut != StatutAnnonce.DESACTIVEE, html.contains("<dialog"));
+        }
     }
 
     @Test void publicationMvcExigeCsrfPuisAfficheLaMemeFiche() throws Exception {

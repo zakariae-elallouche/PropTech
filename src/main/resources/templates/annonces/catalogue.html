@@ -1,13 +1,16 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
+  <link th:replace="~{fragments/branding :: favicon}">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catalogue des locations · PropTech</title>
   <link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+
+  <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
 </head>
 <body><nav th:replace="~{espace/navigation :: menu}"></nav>
-<header class="topbar"><div class="container bar-content"><strong class="brand">PropTech</strong><span>Locations</span></div></header>
 <main class="container">
+  <span class="rubrique">Immobilier à louer</span>
   <h1>Catalogue des locations</h1>
   <form class="card detail" method="get" th:action="@{/annonces/catalogue}" th:object="${filtre}">
     <div class="filtres">
@@ -28,18 +31,21 @@
   </form>
   <section th:if="${pagination != null}" aria-label="Résultats">
     <p th:text="|${pagination.totalElements} annonce(s)|"></p>
-    <p th:if="${pagination.empty}">Aucune location ne correspond à ces critères.</p>
-    <div class="locations">
-      <article class="card detail" th:each="a : ${pagination.content}">
-        <span class="badge" th:text="|${a.bien.type} · ${a.bien.ville}|"></span>
-        <h2 th:text="${a.titre}"></h2>
+    <div class="vide card" th:if="${pagination.empty}">
+      <svg th:replace="~{espace/illustrations :: maison}"></svg>
+      <p>Aucune location ne correspond à ces critères.</p><a th:href="@{/annonces/catalogue}">Voir toutes les locations</a>
+    </div>
+    <div class="grille-biens">
+      <article class="card bien-carte" th:each="a : ${pagination.content}">
+        <div th:replace="~{annonces/photo :: couverture(${a.bien}, ${a.bien.type + ' · ' + a.bien.ville}, ${a.id}, ${couvertures.get(a.id)})}"></div>
+        <div class="corps-bien"><h2 th:text="${a.titre}"></h2>
         <p th:text="|${a.bien.surface} m² · ${a.bien.adresse}|"></p>
         <strong th:text="|${#numbers.formatDecimal(a.loyer + a.charges,1,'WHITESPACE',2,'COMMA')} DH / mois|"></strong>
         <p th:text="|Loyer : ${a.loyer} DH · Charges : ${a.charges} DH|"></p>
         <p th:text="|Disponible à partir du ${#temporals.format(a.dateDisponibilite,'dd/MM/yyyy')}|"></p>
         <details><summary>Conditions de location</summary><p th:text="${a.conditions}"></p></details>
       <div th:if="${roleEspace == 'CANDIDAT'}"><a class="secondary" th:href="@{/visites/demander(annonceId=${a.id})}">Choisir une visite</a>
-<details><summary>Déposer une candidature</summary><form method="post" th:action="@{/candidatures}"><input type="hidden" name="annonceId" th:value="${a.id}"><label>Commentaire partagé avec l’agent<textarea name="commentaire" maxlength="2000"></textarea></label><button>Envoyer ma candidature</button></form></details></div></article>
+<details><summary>Déposer une candidature</summary><form method="post" th:action="@{/candidatures}"><input type="hidden" name="annonceId" th:value="${a.id}"><label>Commentaire partagé avec l’agent<textarea name="commentaire" maxlength="2000"></textarea></label><button>Envoyer ma candidature</button></form></details></div></div></article>
     </div>
     <nav class="onglets" aria-label="Pagination">
       <a th:if="${pagination.hasPrevious()}" th:href="@{/annonces/catalogue(page=${pagination.number-1},taille=${pagination.size},ville=${filtre.ville},type=${filtre.type},budget=${filtre.budget},surface=${filtre.surface},date=${filtre.date})}">Précédent</a>

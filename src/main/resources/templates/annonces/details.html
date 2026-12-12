@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
+  <link th:replace="~{fragments/branding :: favicon}">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fiche de l’annonce · PropTech</title>
   <link rel="stylesheet" th:href="@{/css/annonces-brouillon.css}">
+
+  <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
+  <script defer th:src="@{/js/actions-annonce.js}"></script>
 </head>
 <body><nav th:replace="~{espace/navigation :: menu}"></nav>
-  <header class="topbar"><div class="container bar-content">
-    <strong class="brand"><span class="buildings" aria-hidden="true"></span>PropTech</strong>
-    <span class="workspace">Espace agent immobilier</span>
-  </div></header>
+
   <main class="container">
     <p class="trail">Commercialisation <span aria-hidden="true">/</span> <a th:href="@{/annonces/mes-annonces(statut=${annonce.statut})}">Mes annonces</a></p>
     <h1>Fiche de l’annonce</h1><p class="demo-note" th:text="|${annonce.bien.reference} · ${annonce.bien.ville}|"></p>
@@ -17,6 +18,18 @@
     <p class="avis refus" role="alert" th:if="${refus}" th:text="${refus}"></p>
     <div class="layout">
       <section class="card detail" aria-labelledby="listing-title">
+        <div class="fiche-photo" th:if="${galerie.empty}">
+          <div th:replace="~{annonces/photo :: couverture(${annonce.bien}, ${annonce.bien.type}, ${annonce.id}, ${null})}"></div>
+        </div>
+        <section class="galerie-annonce" th:unless="${galerie.empty}" aria-label="Photographies de l’annonce">
+          <img id="grand-format" th:src="@{/annonces/{a}/photos/{p}(a=${annonce.id},p=${galerie[0]})}" th:alt="${annonce.titre}">
+          <div th:if="${galerie.size() > 1}">
+            <a th:each="id, pos : ${galerie}" th:href="@{/annonces/{a}/photos/{p}(a=${annonce.id},p=${id})}" th:attr="aria-current=${pos.first}">
+              <img th:src="@{/annonces/{a}/photos/{p}(a=${annonce.id},p=${id})}" th:alt="|Photo ${pos.count}|" loading="lazy">
+            </a>
+          </div>
+          <script defer th:src="@{/js/galerie-annonce.js}"></script>
+        </section>
         <span class="badge" th:text="${annonce.statut}"></span><h2 id="listing-title" th:text="${annonce.titre}"></h2>
         <dl>
           <dt>Bien immobilier</dt><dd th:text="${annonce.bien.adresse}"></dd>
@@ -25,21 +38,7 @@
           <dt>Charges mensuelles</dt><dd th:text="${annonce.charges == null ? 'À renseigner' : #numbers.formatDecimal(annonce.charges, 1, 'WHITESPACE', 2, 'COMMA') + ' DH'}"></dd>
           <dt>Disponible à partir du</dt><dd th:text="${annonce.dateDisponibilite == null ? 'À renseigner' : #temporals.format(annonce.dateDisponibilite, 'dd/MM/yyyy')}"></dd>
         </dl>
-        <details th:if="${annonce.statut.name() == 'BROUILLON'}">
-          <summary>Publier l’annonce</summary>
-          <form method="post" th:action="@{/annonces/{id}/publier(id=${annonce.id})}">
-            <p>Après publication, ce brouillon ne sera plus modifiable.</p>
-            <button type="submit">Confirmer la publication</button>
-          </form>
-        </details>
-        <details th:if="${annonce.statut.name() == 'PUBLIEE'}">
-          <summary>Désactiver l’annonce</summary>
-          <form method="post" th:action="@{/annonces/{id}/desactiver(id=${annonce.id})}">
-            <p>L’annonce sera retirée du catalogue. Sa fiche restera dans Mes annonces.</p>
-            <button type="submit">Confirmer la désactivation</button>
-          </form>
-        </details>
-        <a th:if="${annonce.statut.name() == 'BROUILLON'}" class="secondary" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
+        <div th:replace="~{annonces/actions :: actions(${annonce}, false)}"></div>
       </section>
       <aside class="card progress-panel" aria-labelledby="progress-title"><div class="progress-head">
         <h2 id="progress-title">Complétude de l’annonce</h2><p id="summary" th:text="|${score} sur 6 renseignés|"></p>
