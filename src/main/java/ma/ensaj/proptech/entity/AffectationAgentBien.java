@@ -19,5 +19,6 @@ public class AffectationAgentBien {
     @JoinColumn(name = "agent_id", nullable = false)
     private Utilisateur agent;
     @Column(nullable = false)
+    @Convert(converter = org.hibernate.type.NumericBooleanConverter.class)
     private boolean actif = true;
 }

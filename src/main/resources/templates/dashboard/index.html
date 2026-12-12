@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html
+	lang="fr"
+	xmlns:th="http://www.thymeleaf.org"
+	th:replace="~{fragments/layout :: page('Vue d’ensemble', ~{::section})}"
+>
+	<section>
+		<div class="page-title">
+			<div>
+				<p class="eyebrow">Votre espace PropTech</p>
+				<h1>Vue d'ensemble</h1>
+				<p class="muted">Les informations utiles, dans le périmètre de vos droits.</p>
+			</div>
+			<a th:if="${gestionnaire}" class="button primary" th:href="@{/patrimoine/biens/nouveau}">Ajouter un bien</a>
+		</div>
+		<div class="metrics" th:if="${!statistiques.isEmpty()}">
+			<article class="metric" th:each="stat : ${statistiques}">
+				<span th:text="${stat.key}"></span>
+				<strong th:text="${stat.value}"></strong>
+			</article>
+		</div>
+		<div class="dashboard-grid">
+			<article class="panel">
+				<h2>Votre patrimoine, en un endroit</h2>
+				<p th:if="${accesPatrimoine}">Consultez les biens autorisés, leurs équipements, périodes et documents.</p>
+				<a th:if="${accesPatrimoine}" class="button primary" th:href="@{/patrimoine/biens}">Consulter les biens</a>
+				<p th:unless="${accesPatrimoine}">
+					Votre compte est actif. Les fonctionnalités liées à votre rôle seront disponibles lors de l'intégration des prochains modules.
+				</p>
+			</article>
+			<article class="panel quiet">
+				<h2>Un historique préservé</h2>
+				<p>L'archivage conserve les données. Les biens archivés restent consultables selon vos autorisations.</p>
+				<p class="muted">Annonces, contrats et maintenance seront intégrés par les modules correspondants.</p>
+			</article>
+		</div>
+	</section>
+</html>
