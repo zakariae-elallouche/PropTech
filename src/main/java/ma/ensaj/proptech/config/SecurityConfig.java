@@ -21,6 +21,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 
 import ma.ensaj.proptech.security.CustomOidcUserService;
 
@@ -107,6 +109,20 @@ public class SecurityConfig {
         return http.build();
     }
 
+    // Une page protégée demandée avant la connexion reste prioritaire.
+    private AuthenticationSuccessHandler destinationApresConnexion() {
+        var agent = new SavedRequestAwareAuthenticationSuccessHandler();
+        agent.setDefaultTargetUrl("/dashboard");
+        var catalogue = new SavedRequestAwareAuthenticationSuccessHandler();
+        catalogue.setDefaultTargetUrl("/annonces/catalogue");
+        return (request, response, authentication) -> {
+            boolean estAgent = authentication.getAuthorities().stream()
+                    .anyMatch(role -> "ROLE_AGENT".equals(role.getAuthority()));
+            var destination = estAgent ? agent : catalogue;
+            destination.onAuthenticationSuccess(request, response, authentication);
+        };
+    }
+
     // MVC
     @Bean
     @Order(2)
@@ -116,10 +132,13 @@ public class SecurityConfig {
             CustomOidcUserService customOidcUserService)
             throws Exception {
 
+        var apresConnexion = destinationApresConnexion();
         http
             .authenticationProvider(authenticationProvider)
 
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, "/").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/").permitAll()
                 .requestMatchers(
                     "/css/**",
                     "/js/**",
@@ -131,9 +150,15 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
 
-            .formLogin(Customizer.withDefaults())
+            .formLogin(form -> form
+                .loginPage("/login")
+                .successHandler(apresConnexion)
+                .failureUrl("/login?error")
+                .permitAll())
 
             .oauth2Login(oauth2 -> oauth2
+                .loginPage("/login")
+                .successHandler(apresConnexion)
                 .userInfoEndpoint(userInfo -> userInfo
                     .oidcUserService(customOidcUserService)
                 )
