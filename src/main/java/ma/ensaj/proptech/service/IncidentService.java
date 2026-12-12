@@ -2,10 +2,13 @@ package ma.ensaj.proptech.service;
 
 import lombok.RequiredArgsConstructor;
 import ma.ensaj.proptech.dto.response.IncidentResponse;
+import ma.ensaj.proptech.dto.response.BienOptionResponse;
+import ma.ensaj.proptech.entity.Bien;
 import ma.ensaj.proptech.entity.Incident;
 import ma.ensaj.proptech.entity.Utilisateur;
 import ma.ensaj.proptech.exception.ResourceNotFoundException;
 import ma.ensaj.proptech.mapper.MaintenanceMapper;
+import ma.ensaj.proptech.repository.jpa.BienRepository;
 import ma.ensaj.proptech.repository.jpa.IncidentRepository;
 import ma.ensaj.proptech.repository.jpa.InterventionRepository;
 import org.springframework.security.access.AccessDeniedException;
@@ -25,6 +28,7 @@ import static ma.ensaj.proptech.service.MaintenanceAcces.*;
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
+    private final BienRepository bienRepository;
     private final InterventionRepository interventionRepository;
     private final MaintenanceAcces acces;
     private final MaintenanceMapper mapper;
@@ -47,6 +51,11 @@ public class IncidentService {
                 "Description obligatoire (2000 caracteres maximum)");
         }
 
+        Bien bien = bienRepository.findById(bienId)
+                .filter(Bien::isActif)
+                .orElseThrow(() -> new IllegalArgumentException(
+                    "Bien introuvable ou archive"));
+
         verifierContratActif(locataire, bienId);
 
         Incident incident = new Incident();
@@ -57,10 +66,24 @@ public class IncidentService {
             priorite, Incident.PRIORITES, "Priorite invalide"));
         incident.setStatut(Incident.OUVERT);
         incident.setDateSignalement(LocalDateTime.now());
-        incident.setBienId(bienId);
+        incident.setBien(bien);
         incident.setLocataire(locataire);
 
         return mapper.toResponse(incidentRepository.save(incident));
+    }
+
+
+    // Biens proposes dans le formulaire de signalement.
+    // TODO (Membre 3) : restreindre aux biens du contrat actif du locataire.
+    public List<BienOptionResponse> biensSignalables(String email) {
+
+        acces.exigerRole(email, LOCATAIRE);
+
+        return bienRepository.findAll().stream()
+                .filter(Bien::isActif)
+                .map(b -> new BienOptionResponse(
+                    b.getId(), b.getReference(), b.getAdresse()))
+                .toList();
     }
 
 

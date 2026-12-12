@@ -1,33 +1,34 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head><meta charset="UTF-8"><title>Incidents</title></head>
+<head><meta charset="UTF-8"><title>Interventions</title></head>
 <body>
 <div th:replace="~{fragments :: menu}"></div>
 <div th:replace="~{fragments :: messages}"></div>
 
-<h1 th:text="${gestionnaire} ? 'Gestion des incidents' : 'Mes demandes'"></h1>
+<h1 th:text="${gestionnaire} ? 'Suivi des interventions' : 'Mes interventions'"></h1>
 
-<p th:if="${#lists.isEmpty(incidents)}">Aucun incident.</p>
+<p th:if="${#lists.isEmpty(interventions)}">Aucune intervention.</p>
 
-<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(incidents)}">
+<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(interventions)}">
     <thead>
     <tr>
-        <th>N</th><th>Date</th><th>Bien</th>
-        <th th:if="${gestionnaire}">Locataire</th>
-        <th>Categorie</th><th>Priorite</th><th>Statut</th><th></th>
+        <th>N</th><th>Incident</th>
+        <th th:if="${gestionnaire}">Prestataire</th>
+        <th>Statut</th><th>Debut</th><th>Fin</th><th>Cout</th><th></th>
     </tr>
     </thead>
     <tbody>
-    <tr th:each="i : ${incidents}">
-        <td th:text="${i.id()}"></td>
-        <td th:text="${#temporals.format(i.dateSignalement(), 'dd/MM/yyyy HH:mm')}"></td>
-        <td th:text="${i.bienId()}"></td>
-        <td th:if="${gestionnaire}" th:text="${i.locataireEmail()}"></td>
-        <td th:text="${i.categorie()}"></td>
-        <td th:text="${i.priorite()}"></td>
-        <td th:text="${i.statut()}"></td>
-        <td><a th:href="@{/incidents/{id}(id=${i.id()})}">Voir</a></td>
+    <tr th:each="it : ${interventions}">
+        <td th:text="${it.id()}"></td>
+        <td><a th:href="@{/incidents/{id}(id=${it.incidentId()})}"
+               th:text="${it.incidentId()}"></a></td>
+        <td th:if="${gestionnaire}" th:text="${it.prestataireEmail()}"></td>
+        <td th:text="${it.statut()}"></td>
+        <td th:text="${#temporals.format(it.dateDebut(), 'dd/MM/yyyy')}"></td>
+        <td th:text="${#temporals.format(it.dateFin(), 'dd/MM/yyyy')}"></td>
+        <td th:text="${it.cout() != null ? #numbers.formatDecimal(it.cout(), 1, 'WHITESPACE', 2, 'POINT') + ' MAD' : ''}"></td>
+        <td><a th:href="@{/interventions/{id}(id=${it.id()})}">Voir</a></td>
     </tr>
     </tbody>
 </table>

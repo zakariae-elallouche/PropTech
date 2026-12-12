@@ -10,7 +10,7 @@
 
 <ul>
     <li>Statut : <b th:text="${incident.statut()}"></b></li>
-    <li>Bien : <span th:text="${incident.bienId()}"></span></li>
+    <li>Bien : <span th:text="${incident.bienReference()}"></span></li>
     <li>Locataire : <span th:text="${incident.locataireEmail()}"></span></li>
     <li>Date : <span th:text="${#temporals.format(incident.dateSignalement(), 'dd/MM/yyyy HH:mm')}"></span></li>
     <li>Categorie : <span th:text="${incident.categorie()}"></span></li>
@@ -62,4 +62,4 @@
 
 <p><a th:href="@{/incidents}">Retour</a></p>
 </body>
-</html>
+</html>

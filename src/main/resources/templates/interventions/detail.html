@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><title>Intervention</title></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<div th:replace="~{fragments :: messages}"></div>
+
+<h1>Intervention <span th:text="${intervention.id()}"></span></h1>
+
+<ul>
+    <li>Statut : <b th:text="${intervention.statut()}"></b></li>
+    <li>Incident :
+        <a th:href="@{/incidents/{id}(id=${intervention.incidentId()})}"
+           th:text="${intervention.incidentId()}"></a></li>
+    <li>Prestataire : <span th:text="${intervention.prestataireEmail()}"></span></li>
+    <li>Travail demande : <span th:text="${intervention.description()}"></span></li>
+    <li>Date de debut : <span th:text="${#temporals.format(intervention.dateDebut(), 'dd/MM/yyyy')}"></span></li>
+    <li>Date de fin : <span th:text="${#temporals.format(intervention.dateFin(), 'dd/MM/yyyy')}"></span></li>
+    <li>Cout :
+        <span th:if="${intervention.cout() != null}"
+              th:text="${#numbers.formatDecimal(intervention.cout(), 1, 'WHITESPACE', 2, 'POINT') + ' MAD'}"></span>
+    </li>
+</ul>
+
+<h2>Rapport</h2>
+<p th:if="${intervention.rapport() == null}">Pas encore de rapport.</p>
+<p th:if="${intervention.rapport() != null}" th:text="${intervention.rapport()}"
+   style="white-space:pre-wrap"></p>
+
+<!-- Prestataire : demarrer puis terminer -->
+<div th:unless="${gestionnaire}">
+
+    <form th:if="${intervention.statut() == 'AFFECTEE'}"
+          th:action="@{/interventions/{id}/avancer(id=${intervention.id()})}" method="post">
+        <h2>Demarrer l'intervention</h2>
+        <p><label>Date de debut (aujourd'hui par defaut)</label><br>
+           <input type="date" name="dateDebut"></p>
+        <button type="submit">Demarrer</button>
+    </form>
+
+    <form th:if="${intervention.statut() == 'EN_COURS'}"
+          th:action="@{/interventions/{id}/avancer(id=${intervention.id()})}" method="post">
+        <h2>Terminer l'intervention</h2>
+        <p><label>Date de fin</label><br>
+           <input type="date" name="dateFin" required></p>
+        <p><label>Cout (MAD)</label><br>
+           <input type="number" name="cout" step="0.01" min="0" required></p>
+        <p><label>Rapport</label><br>
+           <textarea name="rapport" rows="5" cols="50" required></textarea></p>
+        <button type="submit">Marquer comme terminee</button>
+    </form>
+</div>
+
+<!-- Gestionnaire : cloture, puis correction tracee -->
+<div th:if="${gestionnaire}">
+
+    <form th:if="${intervention.statut() == 'TERMINEE'}"
+          th:action="@{/interventions/{id}/cloturer(id=${intervention.id()})}" method="post">
+        <h2>Cloture</h2>
+        <p>Verifiez le cout et le rapport avant de cloturer.</p>
+        <button type="submit">Cloturer l'intervention</button>
+    </form>
+
+    <div th:if="${intervention.statut() == 'CLOTUREE'}">
+        <h2>Corriger (operation tracee)</h2>
+        <p>Intervention cloturee : toute modification passe par une correction motivee.</p>
+        <form th:action="@{/interventions/{id}/corriger(id=${intervention.id()})}" method="post">
+            <p><label>Motif (obligatoire)</label><br>
+               <input type="text" name="motif" maxlength="500" size="60" required></p>
+            <p><label>Date de debut</label><br><input type="date" name="dateDebut"></p>
+            <p><label>Date de fin</label><br><input type="date" name="dateFin"></p>
+            <p><label>Cout (MAD)</label><br><input type="number" name="cout" step="0.01" min="0"></p>
+            <p><label>Rapport</label><br><textarea name="rapport" rows="4" cols="50"></textarea></p>
+            <p><small>Laissez vide les champs qui ne changent pas.</small></p>
+            <button type="submit">Enregistrer la correction</button>
+        </form>
+    </div>
+
+    <h2>Historique des corrections</h2>
+    <p th:if="${#lists.isEmpty(corrections)}">Aucune correction.</p>
+    <table border="1" cellpadding="6" th:unless="${#lists.isEmpty(corrections)}">
+        <thead>
+        <tr><th>Date</th><th>Auteur</th><th>Motif</th><th>Avant</th><th>Apres</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${corrections}">
+            <td th:text="${#temporals.format(c.dateCorrection(), 'dd/MM/yyyy HH:mm')}"></td>
+            <td th:text="${c.auteurEmail()}"></td>
+            <td th:text="${c.motif()}"></td>
+            <td th:text="${c.anciennesValeurs()}"></td>
+            <td th:text="${c.nouvellesValeurs()}"></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<p><a th:href="@{/interventions}">Retour</a></p>
+</body>
+</html>

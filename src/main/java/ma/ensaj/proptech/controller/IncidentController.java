@@ -41,8 +41,10 @@ public class IncidentController {
 
     @GetMapping("/nouveau")
     @PreAuthorize("hasRole('LOCATAIRE')")
-    public String formulaire(Model model) {
+    public String formulaire(Principal principal, Model model) {
 
+        model.addAttribute("biens",
+                incidentService.biensSignalables(principal.getName()));
         model.addAttribute("categories", Incident.CATEGORIES.stream().sorted().toList());
         model.addAttribute("priorites", Incident.PRIORITES.stream().sorted().toList());
 

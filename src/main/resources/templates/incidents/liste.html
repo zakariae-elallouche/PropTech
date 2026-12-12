@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><title>Incidents</title></head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<div th:replace="~{fragments :: messages}"></div>
+
+<h1 th:text="${gestionnaire} ? 'Gestion des incidents' : 'Mes demandes'"></h1>
+
+<p sec:authorize="hasRole('LOCATAIRE')">
+    <a th:href="@{/incidents/nouveau}">Signaler un incident</a>
+</p>
+
+<p th:if="${#lists.isEmpty(incidents)}">Aucun incident.</p>
+
+<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(incidents)}">
+    <thead>
+    <tr>
+        <th>N</th><th>Date</th><th>Bien</th>
+        <th th:if="${gestionnaire}">Locataire</th>
+        <th>Categorie</th><th>Priorite</th><th>Statut</th><th></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="i : ${incidents}">
+        <td th:text="${i.id()}"></td>
+        <td th:text="${#temporals.format(i.dateSignalement(), 'dd/MM/yyyy HH:mm')}"></td>
+        <td th:text="${i.bienReference()}"></td>
+        <td th:if="${gestionnaire}" th:text="${i.locataireEmail()}"></td>
+        <td th:text="${i.categorie()}"></td>
+        <td th:text="${i.priorite()}"></td>
+        <td th:text="${i.statut()}"></td>
+        <td><a th:href="@{/incidents/{id}(id=${i.id()})}">Voir</a></td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

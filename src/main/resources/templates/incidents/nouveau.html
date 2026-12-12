@@ -10,8 +10,12 @@
 
 <form th:action="@{/incidents}" method="post">
     <p>
-        <label>Identifiant du bien</label><br>
-        <input type="number" name="bienId" required min="1">
+        <label>Bien concerne</label><br>
+        <select name="bienId" required>
+            <option th:each="b : ${biens}" th:value="${b.id()}"
+                    th:text="${b.reference() + ' - ' + b.adresse()}"></option>
+        </select>
+        <span th:if="${#lists.isEmpty(biens)}" style="color:red">Aucun bien disponible.</span>
     </p>
     <p>
         <label>Categorie</label><br>
@@ -32,4 +36,4 @@
     <button type="submit">Envoyer</button>
 </form>
 </body>
-</html>
+</html>

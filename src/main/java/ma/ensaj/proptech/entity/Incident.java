@@ -44,9 +44,9 @@ public class Incident {
     @Column(name = "date_signalement", nullable = false)
     private LocalDateTime dateSignalement;
 
-    // TODO : remplacer par @ManyToOne Bien quand l'entite Bien sera dans develop
-    @Column(name = "bien_id", nullable = false)
-    private Long bienId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "bien_id", nullable = false)
+    private Bien bien;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "locataire_id", nullable = false)

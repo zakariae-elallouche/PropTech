@@ -11,6 +11,7 @@ public record IncidentResponse(
     String statut,
     LocalDateTime dateSignalement,
     Long bienId,
+    String bienReference,
     String locataireEmail
 
 ) {}
