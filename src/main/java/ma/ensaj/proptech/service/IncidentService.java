@@ -5,10 +5,12 @@ import ma.ensaj.proptech.dto.response.IncidentResponse;
 import ma.ensaj.proptech.dto.response.BienOptionResponse;
 import ma.ensaj.proptech.entity.Bien;
 import ma.ensaj.proptech.entity.Incident;
+import ma.ensaj.proptech.entity.StatutContrat;
 import ma.ensaj.proptech.entity.Utilisateur;
 import ma.ensaj.proptech.exception.ResourceNotFoundException;
 import ma.ensaj.proptech.mapper.MaintenanceMapper;
 import ma.ensaj.proptech.repository.jpa.BienRepository;
+import ma.ensaj.proptech.repository.jpa.ContratLocataireRepository;
 import ma.ensaj.proptech.repository.jpa.IncidentRepository;
 import ma.ensaj.proptech.repository.jpa.InterventionRepository;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,6 +31,7 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final BienRepository bienRepository;
+    private final ContratLocataireRepository contratRepository;
     private final InterventionRepository interventionRepository;
     private final MaintenanceAcces acces;
     private final MaintenanceMapper mapper;
@@ -73,14 +76,14 @@ public class IncidentService {
     }
 
 
-    // Biens proposes dans le formulaire de signalement.
-    // TODO (Membre 3) : restreindre aux biens du contrat actif du locataire.
+    // Biens proposes dans le formulaire : ceux ou le locataire a un contrat ACTIF
     public List<BienOptionResponse> biensSignalables(String email) {
 
-        acces.exigerRole(email, LOCATAIRE);
+        Utilisateur locataire = acces.exigerRole(email, LOCATAIRE);
 
-        return bienRepository.findAll().stream()
-                .filter(Bien::isActif)
+        return contratRepository
+                .biensDuLocataire(locataire.getId(), StatutContrat.ACTIF)
+                .stream()
                 .map(b -> new BienOptionResponse(
                     b.getId(), b.getReference(), b.getAdresse()))
                 .toList();
@@ -198,11 +201,17 @@ public class IncidentService {
         return v;
     }
 
-    /**
-     * TODO (integration avec le Membre 3) : verifier que le locataire a un
-     * contrat ACTIF sur ce bien (ContratRepository). Tant que Contrat n'est
-     * pas dans develop, cette verification est volontairement vide.
-     */
+    // Un locataire ne signale un incident que sur un bien dont il a un
+    // contrat ACTIF.
     private void verifierContratActif(Utilisateur locataire, Long bienId) {
+
+        boolean actif = contratRepository
+                .existsByLocataire_IdAndBien_IdAndStatut(
+                    locataire.getId(), bienId, StatutContrat.ACTIF);
+
+        if (!actif) {
+            throw new IllegalArgumentException(
+                "Aucun contrat actif pour ce bien");
+        }
     }
 }

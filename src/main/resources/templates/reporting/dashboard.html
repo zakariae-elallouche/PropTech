@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Tableau de bord</title>
+    <style>
+        .barre { background:#eee; width:420px; height:18px; margin:4px 0 12px; }
+        .barre span { display:block; height:100%; }
+        .ok { background:#2e9e5b; }
+        .ko { background:#d64545; }
+        td.num { text-align:right; }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments :: menu}"></div>
+<div th:replace="~{fragments :: messages}"></div>
+
+<h1 sec:authorize="hasRole('GESTIONNAIRE')">Tableau de bord gestionnaire (vue consolidee)</h1>
+<h1 sec:authorize="hasRole('PROPRIETAIRE')">Tableau de bord proprietaire</h1>
+
+<form th:action="@{/reporting}" method="get">
+    Du <input type="date" name="debut" th:value="${ind.debut()}">
+    au <input type="date" name="fin" th:value="${ind.fin()}">
+    <button type="submit">Filtrer</button>
+</form>
+<p><small>Calcule le <span th:text="${#temporals.format(ind.calculeLe(), 'dd/MM/yyyy')}"></span>.
+   Seuls les paiements confirmes comptent dans les revenus.</small></p>
+
+<h2>Loyers</h2>
+<ul>
+    <li>Loyers attendus : <b th:text="${#numbers.formatDecimal(ind.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
+    <li>Revenus confirmes : <b th:text="${#numbers.formatDecimal(ind.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
+    <li>Impayes : <b th:text="${#numbers.formatDecimal(ind.impayes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b>
+        (<span th:text="${ind.echeancesEnRetard()}"></span> echeance(s) en retard)</li>
+</ul>
+
+<div>Revenus confirmes : <span th:text="${ind.pctRevenus()}"></span> %</div>
+<div class="barre"><span class="ok" th:style="'width:' + ${ind.pctRevenus()} + '%'"></span></div>
+<div>Impayes : <span th:text="${ind.pctImpayes()}"></span> %</div>
+<div class="barre"><span class="ko" th:style="'width:' + ${ind.pctImpayes()} + '%'"></span></div>
+
+<h2>Occupation</h2>
+<ul>
+    <li>Biens : <span th:text="${ind.nbBiens()}"></span></li>
+    <li>Occupes : <span th:text="${ind.nbBiensOccupes()}"></span>
+        / Vacants : <span th:text="${ind.nbBiensVacants()}"></span></li>
+    <li>Taux d'occupation : <b th:text="${ind.tauxOccupationPct()}"></b> %</li>
+</ul>
+
+<h2>Interventions</h2>
+<ul>
+    <li>Interventions : <span th:text="${ind.nbInterventions()}"></span>
+        (dont <span th:text="${ind.nbInterventionsCloturees()}"></span> cloturee(s))</li>
+    <li>Cout des interventions terminees sur la periode :
+        <b th:text="${#numbers.formatDecimal(ind.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
+</ul>
+
+<h2>Detail par bien</h2>
+<p th:if="${#lists.isEmpty(ind.biens())}">Aucun bien.</p>
+<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(ind.biens())}">
+    <thead>
+    <tr>
+        <th>Bien</th><th>Adresse</th><th>Etat</th>
+        <th>Loyers attendus</th><th>Confirmes</th><th>Impayes</th><th>Couts interventions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="b : ${ind.biens()}">
+        <td th:text="${b.reference()}"></td>
+        <td th:text="${b.adresse()}"></td>
+        <td th:text="${b.occupe()} ? 'Occupe' : 'Vacant'"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(b.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(b.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(b.impayes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+        <td class="num" th:text="${#numbers.formatDecimal(b.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

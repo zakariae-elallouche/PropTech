@@ -7,6 +7,7 @@
     <a sec:authorize="hasAnyRole('LOCATAIRE','GESTIONNAIRE')" th:href="@{/incidents}">Incidents</a>
     <a sec:authorize="hasRole('LOCATAIRE')" th:href="@{/incidents/nouveau}">Signaler un incident</a>
     <a sec:authorize="hasAnyRole('PRESTATAIRE','GESTIONNAIRE')" th:href="@{/interventions}">Interventions</a>
+    <a sec:authorize="hasAnyRole('PROPRIETAIRE','GESTIONNAIRE')" th:href="@{/reporting}">Reporting</a>
     <form th:action="@{/logout}" method="post" style="display:inline">
         <button type="submit">Deconnexion</button>
     </form>
