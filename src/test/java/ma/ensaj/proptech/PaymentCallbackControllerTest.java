@@ -34,6 +34,7 @@ import ma.ensaj.proptech.integration.PaymentCallbackSignatureService;
 import ma.ensaj.proptech.security.CustomOidcUserService;
 import ma.ensaj.proptech.security.CustomUserDetailsService;
 import ma.ensaj.proptech.service.PaiementCallbackHandler;
+import ma.ensaj.proptech.service.ProfilService;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(controllers = PaymentCallbackController.class)
@@ -73,6 +74,9 @@ class PaymentCallbackControllerTest {
 
     @MockitoBean
     private ClientRegistrationRepository clientRegistrationRepository;
+    
+    @MockitoBean
+    private ProfilService profilService;
 
     @Test
     void devraitAccepterUnCallbackConfirmeValide() throws Exception {

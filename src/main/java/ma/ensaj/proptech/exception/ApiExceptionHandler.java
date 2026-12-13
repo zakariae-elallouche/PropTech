@@ -15,8 +15,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import jakarta.servlet.http.HttpServletRequest;
 import ma.ensaj.proptech.dto.response.ApiErrorResponse;
+import ma.ensaj.proptech.controller.api.PaymentCallbackController;
 
-@RestControllerAdvice(basePackages = "ma.ensaj.proptech.controller.api")
+@RestControllerAdvice(assignableTypes = {
+	    PaymentCallbackController.class
+	})
 public class ApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -47,6 +50,13 @@ public class ApiExceptionHandler {
             : ex.getMessage();
 
         return buildResponse(HttpStatus.BAD_REQUEST, message, request, Map.of());
+    }
+    @ExceptionHandler(OtpException.class)
+    public ResponseEntity<ApiErrorResponse> handleOtpException(
+            OtpException ex,
+            HttpServletRequest request) {
+
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request, Map.of());
     }
 
     @ExceptionHandler(SignaturePaiementInvalideException.class)
