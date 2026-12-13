@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  Chart.defaults.color = '#342923';
+  Chart.defaults.color = '#4A3A32';
   Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, sans-serif";
 
   const mensuelCanvas = document.getElementById('chart-finances-mensuelles');
@@ -20,26 +20,30 @@ document.addEventListener('DOMContentLoaded', () => {
             {
               label: 'Loyers attendus (MAD)',
               data: series.map(s => Number(s.loyersAttendus || 0)),
-              backgroundColor: '#C9975B',
-              borderRadius: 6
+              backgroundColor: '#D4A46A',
+              borderRadius: 7,
+              maxBarThickness: 28
             },
             {
-              label: 'Revenus confirmes (MAD)',
+              label: 'Revenus confirmés (MAD)',
               data: series.map(s => Number(s.revenusConfirmes || 0)),
-              backgroundColor: '#276446',
-              borderRadius: 6
+              backgroundColor: '#2E7D54',
+              borderRadius: 7,
+              maxBarThickness: 28
             },
             {
-              label: 'Impayes (MAD)',
+              label: 'Impayés (MAD)',
               data: series.map(s => Number(s.impayes || 0)),
-              backgroundColor: '#B7414E',
-              borderRadius: 6
+              backgroundColor: '#C4515C',
+              borderRadius: 7,
+              maxBarThickness: 28
             },
             {
-              label: 'Couts interventions (MAD)',
+              label: 'Coûts interventions (MAD)',
               data: series.map(s => Number(s.coutInterventions || 0)),
-              backgroundColor: '#5D1C25',
-              borderRadius: 6
+              backgroundColor: '#6B232C',
+              borderRadius: 7,
+              maxBarThickness: 28
             }
           ]
         },
@@ -47,14 +51,23 @@ document.addEventListener('DOMContentLoaded', () => {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'bottom' }
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                padding: 16
+              }
+            }
           },
           scales: {
             y: {
               beginAtZero: true,
-              grid: { color: '#e8dcc6' }
+              border: { display: false },
+              grid: { color: '#EFE6DA' }
             },
             x: {
+              border: { display: false },
               grid: { display: false }
             }
           }
@@ -70,20 +83,27 @@ document.addEventListener('DOMContentLoaded', () => {
       new Chart(occupationCanvas, {
         type: 'doughnut',
         data: {
-          labels: ['Biens occupes', 'Biens vacants'],
+          labels: ['Biens occupés', 'Biens vacants'],
           datasets: [{
             data: [occupes, vacants],
-            backgroundColor: ['#722F37', '#E8DCC6'],
-            borderColor: ['#54212a', '#B7A89A'],
-            borderWidth: 1.5
+            backgroundColor: ['#6B232C', '#E8D8C3'],
+            borderColor: ['#FFFCF8', '#FFFCF8'],
+            borderWidth: 2
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '64%',
+          cutout: '70%',
           plugins: {
-            legend: { position: 'bottom' }
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                padding: 16
+              }
+            }
           }
         }
       });

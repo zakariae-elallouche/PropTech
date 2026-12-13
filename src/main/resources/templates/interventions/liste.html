@@ -9,38 +9,33 @@
 
     <header class="entete">
         <div>
-            <span class="rubrique">Suivi technique · F6</span>
             <h1 th:text="${gestionnaire} ? 'Interventions' : 'Mes interventions'"></h1>
-            <p class="entete-sous-titre">Suivez l'avancement des travaux, couts et rapports techniques MongoDB.</p>
+            <p class="entete-sous-titre">Suivez l'avancement des travaux, les coûts et les comptes rendus d'intervention.</p>
         </div>
     </header>
 
     <section class="card table-panel" id="interventions-table-root">
-        <div class="table-panel-header">
-            <h2 id="table-interventions-titre">Interventions</h2>
-            <span class="muted" data-filter-count data-noun="intervention(s)"
-                  th:text="${#lists.size(interventions)} + ' intervention(s)'"></span>
-        </div>
-
         <div class="table-toolbar" th:unless="${#lists.isEmpty(interventions)}">
             <div class="search-input-wrap">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <label class="sr-only" for="filtre-intervention-recherche" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Rechercher une intervention</label>
+                <label class="sr-only" for="filtre-intervention-recherche">Rechercher une intervention</label>
                 <input id="filtre-intervention-recherche" type="search" data-filter-search
-                       placeholder="Rechercher par numero, incident ou prestataire...">
+                       placeholder="Rechercher par numéro, incident ou prestataire...">
             </div>
             <select aria-label="Filtrer par statut" data-filter-select="statut">
                 <option value="">Tous statuts</option>
-                <option value="AFFECTEE">AFFECTEE</option>
-                <option value="EN_COURS">EN_COURS</option>
-                <option value="TERMINEE">TERMINEE</option>
-                <option value="CLOTUREE">CLOTUREE</option>
+                <option value="AFFECTEE">Affectée</option>
+                <option value="EN_COURS">En cours</option>
+                <option value="TERMINEE">Terminée</option>
+                <option value="CLOTUREE">Clôturée</option>
             </select>
+            <span class="toolbar-count" data-filter-count data-noun="intervention(s)"
+                  th:text="${#lists.size(interventions)} + ' intervention(s)'"></span>
         </div>
 
-        <p class="empty-state" th:if="${#lists.isEmpty(interventions)}">Aucune intervention.</p>
+        <p class="empty-state" th:if="${#lists.isEmpty(interventions)}">Aucune intervention enregistrée.</p>
 
-        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="table-interventions-titre"
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Liste des interventions"
              th:unless="${#lists.isEmpty(interventions)}">
             <table>
                 <thead>
@@ -49,10 +44,10 @@
                     <th scope="col">Incident</th>
                     <th scope="col" th:if="${gestionnaire}">Prestataire</th>
                     <th scope="col">Statut</th>
-                    <th scope="col">Debut</th>
+                    <th scope="col">Début</th>
                     <th scope="col">Fin</th>
-                    <th scope="col" class="num">Cout</th>
-                    <th scope="col">Action</th>
+                    <th scope="col" class="num">Coût</th>
+                    <th scope="col" class="col-action">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -73,8 +68,8 @@
                     <td th:text="${it.dateDebut() != null ? #temporals.format(it.dateDebut(), 'dd/MM/yyyy') : '-'}"></td>
                     <td th:text="${it.dateFin() != null ? #temporals.format(it.dateFin(), 'dd/MM/yyyy') : '-'}"></td>
                     <td class="num" th:text="${it.cout() != null ? #numbers.formatDecimal(it.cout(), 1, 'WHITESPACE', 2, 'POINT') + ' MAD' : '-'}"></td>
-                    <td>
-                        <a class="button subtle" th:href="@{/interventions/{id}(id=${it.id()})}">
+                    <td class="col-action">
+                        <a class="button subtle btn-compact" th:href="@{/interventions/{id}(id=${it.id()})}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             Consulter
                         </a>
@@ -82,7 +77,7 @@
                 </tr>
                 </tbody>
             </table>
-            <p class="empty-state" data-filter-empty hidden>Aucune intervention ne correspond aux filtres selectionnes.</p>
+            <p class="empty-state" data-filter-empty hidden>Aucune intervention ne correspond aux filtres sélectionnés.</p>
         </div>
     </section>
 </main>

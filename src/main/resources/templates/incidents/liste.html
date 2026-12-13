@@ -10,9 +10,8 @@
 
     <header class="entete">
         <div>
-            <span class="rubrique">Maintenance · F6</span>
             <h1 th:text="${gestionnaire} ? 'Incidents' : 'Mes demandes'"></h1>
-            <p class="entete-sous-titre">Gerez et suivez les incidents signales sur le parc immobilier.</p>
+            <p class="entete-sous-titre">Gérez et suivez tous les incidents signalés sur le parc immobilier.</p>
         </div>
         <a sec:authorize="hasRole('LOCATAIRE')" th:href="@{/incidents/nouveau}" class="action-signature">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -21,39 +20,35 @@
     </header>
 
     <section class="card table-panel" id="incidents-table-root">
-        <div class="table-panel-header">
-            <h2 id="table-incidents-titre">Suivi des signalements</h2>
-            <span class="muted" data-filter-count data-noun="incident(s)"
-                  th:text="${#lists.size(incidents)} + ' incident(s)'"></span>
-        </div>
-
         <div class="table-toolbar" th:unless="${#lists.isEmpty(incidents)}">
             <div class="search-input-wrap">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <label class="sr-only" for="filtre-incident-recherche" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Rechercher un incident</label>
+                <label class="sr-only" for="filtre-incident-recherche">Rechercher un incident</label>
                 <input id="filtre-incident-recherche" type="search" data-filter-search
                        placeholder="Rechercher un incident, un bien, un locataire...">
             </div>
-            <select aria-label="Filtrer par categorie" data-filter-select="categorie">
-                <option value="">Toutes categories</option>
-                <option value="PLOMBERIE">PLOMBERIE</option>
-                <option value="ELECTRICITE">ELECTRICITE</option>
-                <option value="CHAUFFAGE">CHAUFFAGE</option>
-                <option value="SERRURERIE">SERRURERIE</option>
-                <option value="AUTRE">AUTRE</option>
+            <select aria-label="Filtrer par catégorie" data-filter-select="categorie">
+                <option value="">Toutes catégories</option>
+                <option value="PLOMBERIE">Plomberie</option>
+                <option value="ELECTRICITE">Électricité</option>
+                <option value="CHAUFFAGE">Chauffage</option>
+                <option value="SERRURERIE">Serrurerie</option>
+                <option value="AUTRE">Autre</option>
             </select>
             <select aria-label="Filtrer par statut" data-filter-select="statut">
                 <option value="">Tous statuts</option>
-                <option value="OUVERT">OUVERT</option>
-                <option value="EN_COURS">EN_COURS</option>
-                <option value="RESOLU">RESOLU</option>
-                <option value="CLOTURE">CLOTURE</option>
+                <option value="OUVERT">Ouvert</option>
+                <option value="EN_COURS">En cours</option>
+                <option value="RESOLU">Résolu</option>
+                <option value="CLOTURE">Clôturé</option>
             </select>
+            <span class="toolbar-count" data-filter-count data-noun="incident(s)"
+                  th:text="${#lists.size(incidents)} + ' incident(s)'"></span>
         </div>
 
-        <p class="empty-state" th:if="${#lists.isEmpty(incidents)}">Aucun incident enregistre.</p>
+        <p class="empty-state" th:if="${#lists.isEmpty(incidents)}">Aucun incident enregistré.</p>
 
-        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="table-incidents-titre"
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Liste des incidents"
              th:unless="${#lists.isEmpty(incidents)}">
             <table>
                 <thead>
@@ -62,10 +57,10 @@
                     <th scope="col">Date</th>
                     <th scope="col">Bien</th>
                     <th scope="col" th:if="${gestionnaire}">Locataire</th>
-                    <th scope="col">Categorie</th>
-                    <th scope="col">Priorite</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Priorité</th>
                     <th scope="col">Statut</th>
-                    <th scope="col">Action</th>
+                    <th scope="col" class="col-action">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -87,8 +82,8 @@
                               th:classappend="'statut-' + ${#strings.toLowerCase(i.statut())}"
                               th:text="${i.statut()}"></span>
                     </td>
-                    <td>
-                        <a class="button subtle" th:href="@{/incidents/{id}(id=${i.id()})}">
+                    <td class="col-action">
+                        <a class="button subtle btn-compact" th:href="@{/incidents/{id}(id=${i.id()})}">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             Consulter
                         </a>
@@ -96,7 +91,7 @@
                 </tr>
                 </tbody>
             </table>
-            <p class="empty-state" data-filter-empty hidden>Aucun incident ne correspond aux filtres selectionnes.</p>
+            <p class="empty-state" data-filter-empty hidden>Aucun incident ne correspond aux filtres sélectionnés.</p>
         </div>
     </section>
 </main>

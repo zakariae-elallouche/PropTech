@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link th:replace="~{fragments/branding :: favicon}">
     <title th:text="${title + ' · PropTech'}">PropTech</title>
-    <link rel="stylesheet" th:href="@{/css/maintenance-signature.css}">
     <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
+    <link rel="stylesheet" th:href="@{/css/maintenance-signature.css}">
     <script th:src="@{/js/maintenance-filters.js}" defer></script>
 </head>
 <body>
@@ -16,11 +16,19 @@
     <a th:replace="~{fragments/branding :: logo('navigation')}"></a>
 
     <span class="nav-caption" sec:authorize="hasRole('GESTIONNAIRE')">Espace gestionnaire</span>
-    <span class="nav-caption" sec:authorize="hasRole('PROPRIETAIRE')">Espace proprietaire</span>
+    <span class="nav-caption" sec:authorize="hasRole('PROPRIETAIRE')">Espace propriétaire</span>
     <span class="nav-caption" sec:authorize="hasRole('LOCATAIRE')">Espace locataire</span>
     <span class="nav-caption" sec:authorize="hasRole('PRESTATAIRE')">Espace prestataire</span>
 
     <div class="nav-liens">
+        <a th:href="@{/dashboard}"
+           th:attr="aria-current=${pageCourante == 'dashboard' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            Tableau de bord
+        </a>
+
         <a sec:authorize="hasAnyRole('LOCATAIRE','GESTIONNAIRE')"
            th:href="@{/incidents}"
            th:attr="aria-current=${pageCourante == 'incidents' ? 'page' : null}">
@@ -64,7 +72,7 @@
               th:text="${!#strings.isEmpty(email) ? #strings.toUpperCase(#strings.substring(email,0,1)) : 'P'}">P</span>
         <div>
             <b sec:authorize="hasRole('GESTIONNAIRE')">Gestionnaire</b>
-            <b sec:authorize="hasRole('PROPRIETAIRE')">Proprietaire</b>
+            <b sec:authorize="hasRole('PROPRIETAIRE')">Propriétaire</b>
             <b sec:authorize="hasRole('LOCATAIRE')">Locataire</b>
             <b sec:authorize="hasRole('PRESTATAIRE')">Prestataire</b>
             <small th:text="${email}" th:title="${email}"></small>
@@ -74,7 +82,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M10 4H3v16h7M8 12h13m-5-5 5 5-5 5"/>
                 </svg>
-                Se deconnecter
+                Se déconnecter
             </button>
         </form>
     </div>
