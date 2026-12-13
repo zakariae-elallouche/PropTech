@@ -1,103 +1,188 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <title>Tableau de bord</title>
-    <style>
-        .barre { background:#eee; width:420px; height:18px; margin:4px 0 12px; }
-        .barre span { display:block; height:100%; }
-        .ok { background:#2e9e5b; }
-        .ko { background:#d64545; }
-        td.num { text-align:right; }
-    </style>
-</head>
-<body>
-<div th:replace="~{fragments :: menu}"></div>
-<div th:replace="~{fragments :: messages}"></div>
+<head th:replace="~{fragments :: head('Tableau de bord')}"></head>
+<body class="espace-maintenance">
+<nav th:replace="~{fragments :: menu(pageCourante='reporting')}"></nav>
 
-<h1 sec:authorize="hasRole('GESTIONNAIRE')">Tableau de bord gestionnaire (vue consolidee)</h1>
-<h1 sec:authorize="hasRole('PROPRIETAIRE')">Tableau de bord proprietaire</h1>
+<main class="container">
+    <div th:replace="~{fragments :: messages}"></div>
 
-<form th:action="@{/reporting}" method="get">
-    Du <input type="date" name="debut" th:value="${ind.debut()}">
-    au <input type="date" name="fin" th:value="${ind.fin()}">
-    <button type="submit">Filtrer</button>
-</form>
-<p><small>Calcule le <span th:text="${#temporals.format(ind.calculeLe(), 'dd/MM/yyyy')}"></span>.
-   Seuls les paiements confirmes comptent dans les revenus.</small></p>
+    <header class="entete panorama">
+        <div>
+            <span class="rubrique">Pilotage financier et maintenance · F7</span>
+            <h1 sec:authorize="hasRole('GESTIONNAIRE')">Tableau de bord gestionnaire</h1>
+            <h1 sec:authorize="hasRole('PROPRIETAIRE')">Tableau de bord proprietaire</h1>
+            <p class="entete-sous-titre">Synthese des loyers, impayes, occupation et couts de maintenance.</p>
+        </div>
+        <span class="periode-badge">
+            Periode :
+            <strong th:text="${#temporals.format(ind.debut(), 'dd/MM/yyyy')}"></strong>
+            au
+            <strong th:text="${#temporals.format(ind.fin(), 'dd/MM/yyyy')}"></strong>
+        </span>
+    </header>
 
-<h2>Loyers et resultat</h2>
-<ul>
-    <li>Loyers attendus : <b th:text="${#numbers.formatDecimal(ind.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
-    <li>Revenus confirmes : <b th:text="${#numbers.formatDecimal(ind.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
-    <li>Impayes : <b th:text="${#numbers.formatDecimal(ind.impayes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b>
-        (<span th:text="${ind.echeancesEnRetard()}"></span> echeance(s) en retard)</li>
-    <li>Resultat net (revenus - interventions) :
-        <b th:text="${#numbers.formatDecimal(ind.resultatNet(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
-</ul>
+    <search>
+        <form th:action="@{/reporting}" method="get" class="card filtre-periode" aria-label="Filtrer par periode">
+            <div class="field">
+                <label for="debut">Date de debut</label>
+                <input id="debut" type="date" name="debut" th:value="${ind.debut()}">
+            </div>
+            <div class="field">
+                <label for="fin">Date de fin</label>
+                <input id="fin" type="date" name="fin" th:value="${ind.fin()}">
+            </div>
+            <div class="filtre-actions">
+                <button type="submit" class="button primary">Filtrer</button>
+                <a th:href="@{/reporting}" class="button subtle">Annee en cours</a>
+            </div>
+        </form>
+    </search>
 
-<div>Revenus confirmes : <span th:text="${ind.pctRevenus()}"></span> %</div>
-<div class="barre"><span class="ok" th:style="'width:' + ${ind.pctRevenus()} + '%'"></span></div>
-<div>Impayes : <span th:text="${ind.pctImpayes()}"></span> %</div>
-<div class="barre"><span class="ko" th:style="'width:' + ${ind.pctImpayes()} + '%'"></span></div>
+    <p class="muted">
+        Calcule le <span th:text="${#temporals.format(ind.calculeLe(), 'dd/MM/yyyy')}"></span>.
+        Seuls les paiements confirmes comptent dans les revenus.
+    </p>
 
-<h2>Occupation</h2>
-<ul>
-    <li>Biens : <span th:text="${ind.nbBiens()}"></span></li>
-    <li>Occupes : <span th:text="${ind.nbBiensOccupes()}"></span>
-        / Vacants : <span th:text="${ind.nbBiensVacants()}"></span></li>
-    <li>Taux d'occupation : <b th:text="${ind.tauxOccupationPct()}"></b> %
-        / Taux de vacance : <b th:text="${ind.tauxVacancePct()}"></b> %</li>
-</ul>
+    <section class="indicateurs" aria-label="Indicateurs cles">
+        <article class="card">
+            <div class="kpi-head">
+                <span class="kpi-label">Loyers attendus</span>
+                <span class="kpi-icon tone-gold" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+            </div>
+            <strong th:text="${#numbers.formatDecimal(ind.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></strong>
+            <small>Echeances sur la periode</small>
+        </article>
 
-<h2>Interventions</h2>
-<ul>
-    <li>Interventions : <span th:text="${ind.nbInterventions()}"></span>
-        (dont <span th:text="${ind.nbInterventionsCloturees()}"></span> cloturee(s))</li>
-    <li>Cout des interventions terminees sur la periode :
-        <b th:text="${#numbers.formatDecimal(ind.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></b></li>
-</ul>
+        <article class="card">
+            <div class="kpi-head">
+                <span class="kpi-label">Revenus confirmes</span>
+                <span class="kpi-icon tone-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+                </span>
+            </div>
+            <strong th:text="${#numbers.formatDecimal(ind.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></strong>
+            <small th:text="${ind.pctRevenus()} + ' % de recouvrement'"></small>
+        </article>
 
-<h2>Evolution mensuelle</h2>
-<p th:if="${#lists.isEmpty(ind.seriesMensuelles())}">Aucune donnee mensuelle.</p>
-<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(ind.seriesMensuelles())}">
-    <thead>
-    <tr>
-        <th>Mois</th><th>Attendus</th><th>Confirmes</th><th>Impayes</th><th>Couts interventions</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="m : ${ind.seriesMensuelles()}">
-        <td th:text="${m.mois()}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(m.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(m.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(m.impayes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(m.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-    </tr>
-    </tbody>
-</table>
+        <article class="card">
+            <div class="kpi-head">
+                <span class="kpi-label">Impayes</span>
+                <span class="kpi-icon tone-rose" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                </span>
+            </div>
+            <strong th:text="${#numbers.formatDecimal(ind.impayes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></strong>
+            <small th:text="${ind.echeancesEnRetard()} + ' echeance(s) en retard (' + ${ind.pctImpayes()} + ' %)'"></small>
+        </article>
 
-<h2>Detail par bien</h2>
-<p th:if="${#lists.isEmpty(ind.biens())}">Aucun bien.</p>
-<table border="1" cellpadding="6" th:unless="${#lists.isEmpty(ind.biens())}">
-    <thead>
-    <tr>
-        <th>Bien</th><th>Adresse</th><th>Etat</th>
-        <th>Loyers attendus</th><th>Confirmes</th><th>Impayes</th><th>Couts interventions</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="b : ${ind.biens()}">
-        <td th:text="${b.reference()}"></td>
-        <td th:text="${b.adresse()}"></td>
-        <td th:text="${b.occupe()} ? 'Occupe' : 'Vacant'"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(b.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(b.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(b.impayes(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-        <td class="num" th:text="${#numbers.formatDecimal(b.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')}"></td>
-    </tr>
-    </tbody>
-</table>
+        <article class="card">
+            <div class="kpi-head">
+                <span class="kpi-label">Resultat net</span>
+                <span class="kpi-icon tone-burgundy" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 4 3 5-6"/></svg>
+                </span>
+            </div>
+            <strong th:text="${#numbers.formatDecimal(ind.resultatNet(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></strong>
+            <small>Revenus confirmes - interventions</small>
+        </article>
+
+        <article class="card">
+            <div class="kpi-head">
+                <span class="kpi-label">Taux d'occupation</span>
+                <span class="kpi-icon tone-sand" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+                </span>
+            </div>
+            <strong th:text="${ind.tauxOccupationPct()} + ' %'"></strong>
+            <small th:text="${ind.nbBiensOccupes()} + ' occupe(s) / ' + ${ind.nbBiensVacants()} + ' vacant(s) (vacance ' + ${ind.tauxVacancePct()} + ' %)'"></small>
+        </article>
+
+        <article class="card">
+            <div class="kpi-head">
+                <span class="kpi-label">Couts interventions</span>
+                <span class="kpi-icon tone-burgundy" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+                </span>
+            </div>
+            <strong th:text="${#numbers.formatDecimal(ind.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></strong>
+            <small th:text="${ind.nbInterventions()} + ' intervention(s), ' + ${ind.nbInterventionsCloturees()} + ' cloturee(s)'"></small>
+        </article>
+    </section>
+
+    <section class="charts-grid" aria-label="Graphiques analytiques">
+        <article class="card chart-card">
+            <span class="rubrique">Flux mensuels</span>
+            <h2>Loyers, revenus et maintenance</h2>
+            <p class="muted" th:if="${#lists.isEmpty(ind.seriesMensuelles())}">Aucune donnee mensuelle sur cette periode.</p>
+            <div class="chart-box" th:unless="${#lists.isEmpty(ind.seriesMensuelles())}">
+                <canvas id="chart-finances-mensuelles"></canvas>
+            </div>
+        </article>
+
+        <article class="card chart-card">
+            <span class="rubrique">Parc immobilier</span>
+            <h2>Occupation sur la periode</h2>
+            <p class="muted" th:if="${ind.nbBiens() == 0}">Aucun bien actif.</p>
+            <div class="chart-box" th:if="${ind.nbBiens() > 0}">
+                <canvas id="chart-occupation"></canvas>
+            </div>
+        </article>
+    </section>
+
+    <section class="card table-panel">
+        <div class="table-panel-header">
+            <div>
+                <span class="rubrique">Synthese par propriete</span>
+                <h2 id="table-biens-titre">Detail par bien</h2>
+            </div>
+        </div>
+        <p class="empty-state" th:if="${#lists.isEmpty(ind.biens())}">Aucun bien actif a afficher.</p>
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="table-biens-titre"
+             th:unless="${#lists.isEmpty(ind.biens())}">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">Bien</th>
+                    <th scope="col">Adresse</th>
+                    <th scope="col">Etat</th>
+                    <th scope="col" class="num">Loyers attendus</th>
+                    <th scope="col" class="num">Confirmes</th>
+                    <th scope="col" class="num">Impayes</th>
+                    <th scope="col" class="num">Couts interventions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${ind.biens()}">
+                    <td><strong th:text="${b.reference()}"></strong></td>
+                    <td th:text="${b.adresse()}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${b.occupe()} ? 'active' : 'archived'"
+                              th:text="${b.occupe()} ? 'Occupe' : 'Vacant'"></span>
+                    </td>
+                    <td class="num" th:text="${#numbers.formatDecimal(b.loyersAttendus(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></td>
+                    <td class="num" th:text="${#numbers.formatDecimal(b.revenusConfirmes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></td>
+                    <td class="num" th:text="${#numbers.formatDecimal(b.impayes(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></td>
+                    <td class="num" th:text="${#numbers.formatDecimal(b.coutInterventions(), 1, 'WHITESPACE', 2, 'POINT')} + ' MAD'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script th:inline="javascript">
+    window.proptechSeriesMensuelles = /*[[${ind.seriesMensuelles()}]]*/ [];
+    window.proptechOccupation = {
+        occupes: /*[[${ind.nbBiensOccupes()}]]*/ 0,
+        vacants: /*[[${ind.nbBiensVacants()}]]*/ 0
+    };
+</script>
+<script th:src="@{/js/vendor/chart.umd.min.js}" defer></script>
+<script th:src="@{/js/reporting-charts.js}" defer></script>
 </body>
 </html>

@@ -1,39 +1,92 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head><meta charset="UTF-8"><title>Signaler un incident</title></head>
-<body>
-<div th:replace="~{fragments :: menu}"></div>
-<div th:replace="~{fragments :: messages}"></div>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Signaler un incident')}"></head>
+<body class="espace-maintenance">
+<nav th:replace="~{fragments :: menu(pageCourante='nouveau-incident')}"></nav>
 
-<h1>Signaler un incident</h1>
+<main class="container">
+    <div th:replace="~{fragments :: messages}"></div>
 
-<form th:action="@{/incidents}" method="post">
-    <p>
-        <label>Bien concerne</label><br>
-        <select name="bienId" required>
-            <option th:each="b : ${biens}" th:value="${b.id()}"
-                    th:text="${b.reference() + ' - ' + b.adresse()}"></option>
-        </select>
-        <span th:if="${#lists.isEmpty(biens)}" style="color:red">Aucun bien disponible.</span>
-    </p>
-    <p>
-        <label>Categorie</label><br>
-        <select name="categorie" required>
-            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
-        </select>
-    </p>
-    <p>
-        <label>Priorite</label><br>
-        <select name="priorite" required>
-            <option th:each="p : ${priorites}" th:value="${p}" th:text="${p}"></option>
-        </select>
-    </p>
-    <p>
-        <label>Description</label><br>
-        <textarea name="description" rows="5" cols="50" maxlength="2000" required></textarea>
-    </p>
-    <button type="submit">Envoyer</button>
-</form>
+    <header class="entete">
+        <div>
+            <span class="rubrique">Maintenance locataire · F6</span>
+            <h1>Signaler un incident</h1>
+            <p class="entete-sous-titre">Declarez une anomalie sur l'un de vos biens sous contrat actif.</p>
+        </div>
+        <a th:href="@{/incidents}" class="button subtle">← Retour aux incidents</a>
+    </header>
+
+    <div class="layout-split">
+        <section class="card" aria-labelledby="form-incident-titre">
+            <h2 id="form-incident-titre">Declaration d'anomalie</h2>
+            <p class="muted">Selectionnez le bien concerne parmi vos contrats actifs et decrivez le probleme.</p>
+
+            <form id="form-nouvel-incident" th:action="@{/incidents}" method="post" aria-labelledby="form-incident-titre">
+                <div class="field">
+                    <label for="bienId">Bien concerne *</label>
+                    <select id="bienId" name="bienId" required th:disabled="${#lists.isEmpty(biens)}">
+                        <option th:each="b : ${biens}" th:value="${b.id()}"
+                                th:text="${b.reference() + ' - ' + b.adresse()}"></option>
+                    </select>
+                    <span th:if="${#lists.isEmpty(biens)}" class="field-error" role="alert">
+                        Aucun bien avec contrat actif disponible.
+                    </span>
+                </div>
+
+                <div class="layout-split">
+                    <div class="field">
+                        <label for="categorie">Categorie *</label>
+                        <select id="categorie" name="categorie" required>
+                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="priorite">Priorite *</label>
+                        <select id="priorite" name="priorite" required>
+                            <option th:each="p : ${priorites}" th:value="${p}" th:text="${p}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="description">Description *</label>
+                    <textarea id="description" name="description" rows="5" maxlength="2000"
+                              aria-describedby="desc-aide" required></textarea>
+                    <small id="desc-aide">2000 caracteres maximum.</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button primary" th:disabled="${#lists.isEmpty(biens)}">
+                        Envoyer le signalement
+                    </button>
+                    <a th:href="@{/incidents}" class="button subtle">Annuler</a>
+                </div>
+            </form>
+        </section>
+
+        <aside class="card recap-card">
+            <span class="rubrique">Apercu de la demande</span>
+            <h2>Recapitulatif</h2>
+            <div class="recap-items">
+                <div class="recap-item">
+                    <span>Bien</span>
+                    <strong id="recap-bien">-</strong>
+                </div>
+                <div class="recap-item">
+                    <span>Categorie</span>
+                    <strong id="recap-categorie">-</strong>
+                </div>
+                <div class="recap-item">
+                    <span>Priorite</span>
+                    <strong id="recap-priorite">-</strong>
+                </div>
+            </div>
+            <div class="recap-media">
+                <img th:src="@{/images/panorama.jpg}" alt="Illustration du parc immobilier PropTech">
+            </div>
+        </aside>
+    </div>
+</main>
 </body>
-</html>
+</html>
