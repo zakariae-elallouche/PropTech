@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +31,23 @@ public class OutboxProcessorService {
 
         List<OutboxEvent> candidats = outboxRepository.trouverCandidatsAReserver(
                 typeAgregat, maintenant, PageRequest.of(0, 1));
+        return reserverPremierCandidat(candidats, maintenant, dureeBail);
+    }
+
+    @Transactional
+    public Optional<OutboxEvent> reserverProchain(
+            Collection<String> typesAgregats, LocalDateTime maintenant, Duration dureeBail) {
+
+        if (typesAgregats == null || typesAgregats.isEmpty()) {
+            return Optional.empty();
+        }
+        List<OutboxEvent> candidats = outboxRepository.trouverCandidatsAReserverPourTypes(
+                typesAgregats, maintenant, PageRequest.of(0, 1));
+        return reserverPremierCandidat(candidats, maintenant, dureeBail);
+    }
+
+    private Optional<OutboxEvent> reserverPremierCandidat(
+            List<OutboxEvent> candidats, LocalDateTime maintenant, Duration dureeBail) {
 
         if (candidats.isEmpty()) {
             return Optional.empty();

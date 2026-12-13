@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,24 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, String
         """)
     List<OutboxEvent> trouverCandidatsAReserver(
             @Param("typeAgregat") String typeAgregat,
+            @Param("maintenant") LocalDateTime maintenant,
+            Pageable pageable);
+
+    @Query("""
+        SELECT e
+          FROM OutboxEvent e
+         WHERE e.typeAgregat IN :typesAgregats
+           AND (
+               (e.statut = ma.ensaj.proptech.entity.StatutOutbox.PENDING
+                AND e.prochaineReprise <= :maintenant)
+               OR (e.statut = ma.ensaj.proptech.entity.StatutOutbox.PROCESSING
+                   AND e.bailJusqua IS NOT NULL
+                   AND e.bailJusqua < :maintenant)
+           )
+         ORDER BY e.creeLe ASC
+        """)
+    List<OutboxEvent> trouverCandidatsAReserverPourTypes(
+            @Param("typesAgregats") Collection<String> typesAgregats,
             @Param("maintenant") LocalDateTime maintenant,
             Pageable pageable);
 

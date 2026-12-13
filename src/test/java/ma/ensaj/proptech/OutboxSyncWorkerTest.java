@@ -5,6 +5,7 @@ import ma.ensaj.proptech.entity.OutboxEvent;
 import ma.ensaj.proptech.entity.StatutOutbox;
 import ma.ensaj.proptech.job.OutboxSyncWorker;
 import ma.ensaj.proptech.repository.jpa.OutboxEventRepository;
+import ma.ensaj.proptech.service.EvenementActiviteService;
 import ma.ensaj.proptech.service.MaintenanceOutboxService;
 import ma.ensaj.proptech.service.OutboxProcessorService;
 import ma.ensaj.proptech.service.RapportTechniqueService;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -38,6 +40,7 @@ class OutboxSyncWorkerTest {
 
     private OutboxEventRepository outboxRepository;
     private RapportTechniqueService rapportTechniqueService;
+    private EvenementActiviteService evenementActiviteService;
     private OutboxProcessorService processorService;
     private MaintenanceOutboxService outboxService;
     private OutboxSyncWorker worker;
@@ -47,10 +50,12 @@ class OutboxSyncWorkerTest {
     void setUp() {
         outboxRepository = mock(OutboxEventRepository.class);
         rapportTechniqueService = mock(RapportTechniqueService.class);
+        evenementActiviteService = mock(EvenementActiviteService.class);
         objectMapper = JsonMapper.builder().build();
         processorService = new OutboxProcessorService(outboxRepository);
         outboxService = new MaintenanceOutboxService(outboxRepository, objectMapper);
-        worker = new OutboxSyncWorker(processorService, rapportTechniqueService, objectMapper);
+        worker = new OutboxSyncWorker(
+                processorService, rapportTechniqueService, evenementActiviteService, objectMapper);
     }
 
     private OutboxEvent sampleEvent(String id, StatutOutbox statut, int tentatives) throws Exception {
@@ -72,20 +77,38 @@ class OutboxSyncWorkerTest {
         return event;
     }
 
+    private OutboxEvent activiteEvent(
+            String id, String agregat, String typeEvenement, Long agregatId, String payloadJson) {
+        OutboxEvent event = new OutboxEvent();
+        event.setId(id);
+        event.setTypeEvenement(typeEvenement);
+        event.setTypeAgregat(agregat);
+        event.setAgregatId(agregatId);
+        event.setPayload(payloadJson);
+        event.setStatut(StatutOutbox.PENDING);
+        event.setTentatives(0);
+        event.setCreeLe(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(2));
+        event.setProchaineReprise(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(1));
+        return event;
+    }
+
+    private void mockReservation(OutboxEvent event) {
+        when(outboxRepository.trouverCandidatsAReserverPourTypes(anyCollection(), any(), any()))
+                .thenReturn(List.of(event));
+        when(outboxRepository.reserverAvecBail(eq(event.getId()), any(), any(), any()))
+                .thenAnswer(inv -> {
+                    event.setStatut(StatutOutbox.PROCESSING);
+                    event.setJetonBail(inv.getArgument(1));
+                    event.setBailJusqua(inv.getArgument(2));
+                    return 1;
+                });
+        when(outboxRepository.findById(event.getId())).thenReturn(Optional.of(event));
+    }
+
     @Test
     void workerReserveProjetteEtMarqueDone() throws Exception {
         OutboxEvent pending = sampleEvent("ev-1", StatutOutbox.PENDING, 0);
-
-        when(outboxRepository.trouverCandidatsAReserver(eq(OutboxEvent.AGREGAT_INTERVENTION), any(), any()))
-                .thenReturn(List.of(pending));
-        when(outboxRepository.reserverAvecBail(eq("ev-1"), any(), any(), any()))
-                .thenAnswer(inv -> {
-                    pending.setStatut(StatutOutbox.PROCESSING);
-                    pending.setJetonBail(inv.getArgument(1));
-                    pending.setBailJusqua(inv.getArgument(2));
-                    return 1;
-                });
-        when(outboxRepository.findById("ev-1")).thenReturn(Optional.of(pending));
+        mockReservation(pending);
 
         boolean traite = worker.traiterProchain();
 
@@ -97,19 +120,60 @@ class OutboxSyncWorkerTest {
     }
 
     @Test
+    void workerTraiteEvenementVisiteEtMarqueDone() {
+        OutboxEvent visite = activiteEvent(
+                "ev-visite-1",
+                OutboxEvent.AGREGAT_VISITE,
+                "VISITE.CONFIRMEE",
+                44L,
+                "{\"schemaVersion\":1,\"annonceId\":10,\"ancienStatut\":\"DEMANDEE\",\"nouveauStatut\":\"CONFIRMEE\"}");
+        mockReservation(visite);
+
+        boolean traite = worker.traiterProchain();
+
+        assertTrue(traite);
+        verify(evenementActiviteService).projeterDepuisOutbox(
+                eq("ev-visite-1"),
+                eq("VISITE.CONFIRMEE"),
+                eq(OutboxEvent.AGREGAT_VISITE),
+                eq(44L),
+                any(),
+                eq(Map.of(
+                        "schemaVersion", 1,
+                        "annonceId", 10,
+                        "ancienStatut", "DEMANDEE",
+                        "nouveauStatut", "CONFIRMEE")));
+        assertEquals(StatutOutbox.DONE, visite.getStatut());
+        assertNull(visite.getJetonBail());
+    }
+
+    @Test
+    void workerTraiteEvenementCandidatureAvecAncienStatutNull() {
+        OutboxEvent candidature = activiteEvent(
+                "ev-cand-1",
+                OutboxEvent.AGREGAT_CANDIDATURE,
+                "CANDIDATURE.SOUMISE",
+                77L,
+                "{\"schemaVersion\":1,\"annonceId\":15,\"ancienStatut\":null,\"nouveauStatut\":\"SOUMISE\"}");
+        mockReservation(candidature);
+
+        boolean traite = worker.traiterProchain();
+
+        assertTrue(traite);
+        verify(evenementActiviteService).projeterDepuisOutbox(
+                eq("ev-cand-1"),
+                eq("CANDIDATURE.SOUMISE"),
+                eq(OutboxEvent.AGREGAT_CANDIDATURE),
+                eq(77L),
+                any(),
+                any());
+        assertEquals(StatutOutbox.DONE, candidature.getStatut());
+    }
+
+    @Test
     void panneMongoPlanifieRepriseAvecDelaiCroissantPuisPasseEnFailed() throws Exception {
         OutboxEvent event = sampleEvent("ev-fail", StatutOutbox.PENDING, 0);
-
-        when(outboxRepository.trouverCandidatsAReserver(eq(OutboxEvent.AGREGAT_INTERVENTION), any(), any()))
-                .thenReturn(List.of(event));
-        when(outboxRepository.reserverAvecBail(eq("ev-fail"), any(), any(), any()))
-                .thenAnswer(inv -> {
-                    event.setStatut(StatutOutbox.PROCESSING);
-                    event.setJetonBail(inv.getArgument(1));
-                    event.setBailJusqua(inv.getArgument(2));
-                    return 1;
-                });
-        when(outboxRepository.findById("ev-fail")).thenReturn(Optional.of(event));
+        mockReservation(event);
         doThrow(new DataAccessResourceFailureException("MongoDB injoignable"))
                 .when(rapportTechniqueService).projeterDepuisPayload(eq("ev-fail"), any());
 
