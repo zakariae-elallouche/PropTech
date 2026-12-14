@@ -1,0 +1,251 @@
+# Phase 1 — Rapport d’audit et plan de migration
+
+NOTE HISTORIQUE : le plan ci-dessous décrit l'audit initial. La décision ultérieure
+de retirer l'environnement de test isolé remplace cette partie du plan ; consulter
+docs/TESTS.md pour la stratégie actuelle. Aucun provisionnement n'est demandé par
+ce fichier d'archive du rapport.
+
+L’audit des sources accessibles est terminé. Aucune modification de code, création de branche, migration ou exécution de tests n’a été effectuée à la fin de cette phase.
+
+Deux points nécessitent votre décision avant l’implémentation :
+1. La branche distante feature/f2-f3-v3 est absente. Son ZIP correspond toutefois au contenu de origin/review/f2-f3-00ff171.
+2. develop contient un mot de passe Oracle littéral dans application.properties. Sa valeur n’a pas été affichée. Il faut l’externaliser et envisager sa rotation.
+
+## 1. Sources et état Git
+
+Vérifications effectuées : git status ; git branch -a ; git fetch origin ; inspection des références avec git ls-remote ; inspection des historiques, arbres et relations ; comparaison des ZIP ; lecture intégrale des dix pages du PDF V3.
+
+Source | Dernier commit | Constat
+origin/develop | d40aaef | Socle officiel ; branche locale synchronisée
+origin/feature/annonces-visites | 0c6e9c5 | Prototype d’interface sans persistance métier
+origin/feature/f2-f3-v3 | absent | Absente après fetch et vérification distante
+origin/review/f2-f3-00ff171 | 6863423 | Instantané F2/F3 avec sources et tests
+
+Les comparaisons binaires après normalisation des fins de ligne montrent :
+- develop.zip correspond aux 61 fichiers de origin/develop.
+- annonces-visites.zip correspond aux 12 fichiers de l’ancienne branche.
+- f2-f3-v3.zip correspond aux 26 fichiers de la branche review.
+
+Cette équivalence de contenu ne prouve pas l’historique de la branche manquante. Proposition : utiliser explicitement 6863423 comme source de substitution, sous réserve d’accord.
+
+Relations historiques :
+- L’ancienne branche F2/F3 appartient à un historique distinct du nouveau develop : aucun ancêtre commun trouvé.
+- 6863423 est un commit racine contenant uniquement l’instantané F2/F3.
+- Un merge global serait inadapté.
+
+Aucun fichier suivi modifié. Seuls fichiers non suivis :
+PropTech_Cahier_des_charges_v3.pdf ; develop.zip ; annonces-visites.zip ; f2-f3-v3.zip.
+Ils sont restés intacts et aucun n’a été indexé.
+feature/annonces-visites2 n’apparaît pas dans les références inspectées.
+
+## 2. Audit technique
+
+### 2.1 Socle develop
+Java déclaré : 21.
+Parent Spring Boot : 4.2.0.
+Maven Wrapper : distribution 3.10.2 ; wrapper 3.3.4.
+Persistance : Spring Data JPA, Oracle ojdbc17, Spring Data MongoDB.
+Flyway Oracle : V1 à V4.
+Hibernate : ddl-auto=validate ; open-in-view=false.
+Web : Spring MVC, Thymeleaf, Bean Validation.
+Sécurité : chaînes MVC/API distinctes ; session/CSRF MVC ; Resource Server JWT API.
+Identité : Utilisateur, Role, IdentiteExterne, ChallengeOtp.
+DTO et mappers d’identité présents.
+F1/F2/F3, documents MongoDB métier, outbox et worker absents.
+Pas de dépendance springdoc dans le POM inspecté.
+
+Les dépendances sans version héritent du parent Boot. Le POM effectif n’a pas été résolu pendant l’audit et Maven n’a pas été exécuté ; les versions transitives ne sont pas annoncées comme vérifiées.
+L’organisation correspond au cadre demandé pour les packages utilisés. Les autres packages seront créés uniquement avec un contenu utile.
+
+### 2.2 Ancienne branche annonces-visites
+Feuille CSS responsive, démonstration HTML, script de saisie/complétude, affichage simulé du brouillon.
+Aucune sauvegarde serveur : JavaScript intercepte le formulaire ; biens fictifs ; perte de la saisie au rechargement.
+POM Java 25, incompatible avec le choix Java 21 de develop. Ne reprendre ni ce POM ni l’ancienne configuration.
+
+### 2.3 Instantané adapté F2/F3
+Code réellement présent :
+- Création persistante d’un brouillon.
+- Modification d’un brouillon appartenant à l’agent.
+- Liste et consultation des brouillons personnels.
+- Validation de formulaire et conservation des saisies rejetées.
+- Conversion des montants virgule/point.
+- Calcul de complétude.
+- Création de créneaux avec contrôle de chevauchement.
+- Consultation paginée des créneaux.
+- Entités et repositories visites/candidatures.
+
+Absents : services visites/candidatures, controller créneaux, REST F2/F3, migrations métier, documents Mongo, audit/outbox et test de concurrence Oracle.
+Cet instantané n’est pas autonome : ni POM ni classe d’application ; composants référencés absents.
+
+### 2.4 Incompatibilités
+Problème | Conséquence | Correction proposée
+Packages entites/controleurs/repository | Incompatibilité avec develop | Packages officiels
+Bien et BienService absents | Compilation impossible | Entité/repository F1 structurels sans CRUD complet
+UtilisateurService.findById attendu comme entité | Le service officiel retourne un DTO | Repositories pour références métier internes
+HttpSession.utilisateurId | Non alimenté par l’authentification officielle | Identité Spring Security
+Services couplés à HttpSession | Réutilisation REST difficile | Retirer la dépendance HTTP
+Liste de tous les biens actifs | Périmètre agent non contrôlé | Autorisation explicite par bien
+CSRF session.csrfToken | Convention étrangère au socle | Intégration CSRF Spring Security/Thymeleaf
+Tests AuthInterceptor/WebConfig absents | Non compilables | Scénarios avec filtres officiels
+Tests org.thymeleaf.spring6 | Compatibilité à vérifier avec Boot 4 | Classes réellement résolues
+ManyToOne sans LAZY | Chargements inutiles | Associations explicites et mapping transactionnel
+Statuts chaînes libres | Transitions non encadrées | Enums et règles de service
+Pas de schéma métier | Échec Hibernate validate | Nouvelles migrations Oracle
+Entités dans les modèles MVC | Risque hors transaction avec OSIV désactivé | DTO de vue et mappers
+
+preparerBrouillon() public vérifie l’activité du créateur mais pas son rôle agent : ne pas dépendre uniquement de la méthode appelante.
+
+## 3. Matrice de conformité V3
+
+Référence : pages 2 à 9 du PDF. « Adaptation » désigne le ZIP/instantané 6863423, pas une branche supposée.
+
+Fonctionnalité | Ancienne branche | Adaptation | État | Action
+Saisie loyer/charges/conditions/date | Simulation | Brouillons persistants | Partiellement implémentée | Migrer/sécuriser
+Caractéristiques du bien | Biens fictifs | F1 absent | Bloquée par une dépendance | Modèle F1 et DTO
+Publication agent | Absente | Absente | Non implémentée | Membre 2
+Filtres ville/type/budget/surface/date | Absents | Absents | Non implémentée | Recherche paginée
+Désactivation disponibilité incompatible | Absente | Absente | Non implémentée | Règles et intégration F1/F4
+Création créneaux | Absente | Service/validation/verrou agent | Partiellement implémentée | Adapter/exposer/tester Oracle
+Demande visite | Absente | Entité/repository | Non implémentée | Service/DTO/interfaces/tests
+Confirmation/refus visite | Absents | Statut initial | Non implémentée | Workflow/droits
+Résultat/réalisation visite | Absents | Champ résultat | Non implémentée | Transition/saisie contrôlées
+Conflits agent/bien confirmation | Absents | Aucun service | Non implémentée | C2 et test concurrent Oracle
+Dépôt candidature | Absent | Entité/repository | Non implémentée | Service/parcours candidat
+Statuts candidature | Absents | SOUMISE initial | Non implémentée | Transitions service
+Dossier/pièces privées | Absents | Absents | Bloquée par une dépendance | Métadonnées F1/stockage privé
+Autorisation rôle/ressource | Absente | Contrôles partiels/ancienne session | Incompatible avec la V3 | Spring Security/droits Oracle
+API REST DTO | Absente | Absente | Non implémentée | API minimale migrée
+Pagination/tri | Absents | Créneaux uniquement | Partiellement implémentée | Généraliser listes utiles
+Historisation transitions sensibles | Absente | Absente | Non implémentée | Contrat audit/outbox
+Projection Mongo fiable | Absente | Absente | Bloquée par une dépendance | Responsable outbox
+Tests fonctionnels/sécurité | Un contexte | Scénarios utiles/dépendances obsolètes | Partiellement implémentée | Adapter/compléter
+Migrations/validation Oracle | Absentes | Absentes | Non implémentée | Ajouter sans modifier V1–V4
+
+Aucune fonctionnalité n’est déclarée fonctionnelle sur la seule base de cet audit statique.
+Règles à préserver :
+- Agent : annonces/dossiers autorisés, pas d’accès général implicite.
+- Candidat : recherche, visite, candidature.
+- Visite : DEMANDEE → CONFIRMEE → REALISEE ou REFUSEE/ANNULEE.
+- Candidature : SOUMISE → EN_ETUDE → ACCEPTEE/REFUSEE.
+- Confirmation : verrou bien/agent dans un ordre global constant, puis contrôles créneau/disponibilité/conflits.
+- Pièces privées et contrôle avant téléchargement.
+- Données transactionnelles et droits Oracle ; Mongo non indispensable aux règles transactionnelles.
+
+## 4. Traitement des fichiers
+
+Java relatif à src/main/java/ma/ensaj/proptech/ ; A=ancienne branche ; V=ZIP et 6863423.
+
+Fichier | Source | Action | Destination | Justification
+controleurs/AnnonceControleur.java | V | ADAPT | controller/mvc/AnnonceController.java | Préserver parcours/erreurs, remplacer session/mapping
+dto/AnnonceFormulaire.java | V | ADAPT | dto/request/AnnonceFormulaire.java | Validations brouillon
+dto/CreneauAgentFormulaire.java | V | ADAPT | dto/request/CreneauAgentFormulaire.java | Validation période
+entites/Annonce.java | V | ADAPT | entity/Annonce.java | Identité commune/relations/statut/schéma
+entites/Candidature.java | V | ADAPT | entity/Candidature.java | Structure durable, pas workflow livré
+entites/CreneauAgent.java | V | ADAPT | entity/CreneauAgent.java | Période/relation agent
+entites/Visite.java | V | ADAPT | entity/Visite.java | Structure/contraintes
+repository/AnnonceRepository.java | V | ADAPT | repository/jpa/AnnonceRepository.java | Filtrage propriétaire/verrou
+repository/CandidatureRepository.java | V | ADAPT | repository/jpa/CandidatureRepository.java | Modèle structurel
+repository/CreneauAgentRepository.java | V | ADAPT | repository/jpa/CreneauAgentRepository.java | Chevauchement/verrou utilisateur commun
+repository/VisiteRepository.java | V | ADAPT | repository/jpa/VisiteRepository.java | Modèle structurel
+service/AnnonceService.java | V | ADAPT | Identique | Brouillons sans session ni F1 complet
+service/CreneauAgentService.java | V | ADAPT | Identique | Métier/pagination
+
+Ressources relatives à src/main/resources/ :
+static/css/annonces-brouillon.css | A+V | KEEP | Identique | Contenu commun utile
+static/js/annonces-brouillon.js | A+V | KEEP | Démonstration uniquement | Aucune sauvegarde réelle
+static/js/annonces-formulaire.js | V | KEEP | Identique | Aide de saisie, validation serveur conservée
+templates/annonces/brouillon-demo.html | A+V | KEEP | Sans parcours métier | Prototype identifié
+templates/annonces/details.html | V | ADAPT | Identique | DTO/references F1
+templates/annonces/formulaire.html | V | ADAPT | Identique | CSRF officiel/biens autorisés
+templates/annonces/mes-brouillons.html | V | ADAPT | Identique | DTO/pagination
+
+Les trois fichiers du prototype sont communs aux deux sources : aucune fonctionnalité distincte de l’ancienne branche à fusionner.
+
+Tests relatifs à src/test/java/ma/ensaj/proptech/ :
+controleurs/AnnonceControleurTest.java | V | ADAPT | controller/mvc/AnnonceControllerTest.java | Scénarios/filtres officiels
+dto/AnnonceFormulaireTest.java | V | ADAPT | dto/request/AnnonceFormulaireTest.java | Package
+dto/CreneauAgentFormulaireTest.java | V | ADAPT | dto/request/CreneauAgentFormulaireTest.java | Package
+service/AnnonceServiceTest.java | V | ADAPT | Identique | Préserver cas métier, remplacer dépendances
+service/CreneauAgentServiceTest.java | V | ADAPT | Identique | Bornes/conflits et intégration
+vues/AnnonceVuesTest.java | V | ADAPT | Identique | DTO/Thymeleaf/CSRF
+
+Infrastructure ancienne à ne pas sélectionner :
+.gitattributes ; .gitignore ; .mvn/wrapper/maven-wrapper.properties ; mvnw ; mvnw.cmd ; pom.xml ; ProptechApplication.java ; application.properties ; ProptechApplicationTests.java.
+Action REMOVE de la sélection : conserver les fichiers officiels develop et leurs tests. REMOVE ne signifie pas supprimer un fichier officiel.
+
+À créer : entités F1 retenues ; repositories effectivement utilisés ; DTO/mappers annonces et créneaux ; résolution utilisateur commune MVC/REST ; erreurs MVC/API ; controllers nécessaires ; migrations/tests Oracle ; documentation de reprise et limites.
+
+## 5. Socle F1 proposé — à valider
+
+Le PDF distingue un modèle proposé et des décisions ouvertes : ces choix ne sont pas des exigences imposées.
+
+Relations proposées :
+Role 1—N Utilisateur ; propriétaire 1—N Bien ; Bien 1—N Disponibilite/Equipement/Annonce ; agent 1—N Annonce/CreneauAgent/Visite ; candidat 1—N Visite/Candidature ; Annonce 1—N Visite/Candidature ; auteur 1—N Document.
+Document : exactement un contexte, bien OU candidature, pas les deux.
+
+Bien : Long id, référence unique, propriétaire obligatoire, adresse, ville, type, BigDecimal surface positive, actif ; archivage sans cascade.
+Disponibilite : Long id, bien obligatoire, début, fin, motif ; période cohérente ; sémantique bloquante à valider.
+Document : Long id, auteur, clé stockage privé, contexte ; un contexte seulement ; aucun chemin/URL public dans les réponses.
+Equipement : Long id, bien, nom, état ; vocabulaire à valider.
+
+PK/FK NUMBER(19), identifiants Long ; BigDecimal avec précision SQL/JPA ; LocalDate pour dates civiles, LocalDateTime pour visites ; booléens Oracle du socle ; associations principalement unidirectionnelles LAZY ; aucune cascade de suppression ; index utiles.
+BienRepository indispensable. DisponibiliteRepository/DocumentRepository selon les usages livrés. Pas de repository équipement inutilisé.
+
+Ambiguïtés :
+1. Périmètre agent non défini ; pas d’accès général implicite aux biens actifs.
+2. Sens des disponibilités, motifs bloquants et fin ouverte.
+3. Contextes documentaires futurs sans relations fictives.
+4. bien_details Mongo appartient au futur F1 ; aucune double écriture improvisée.
+
+Migrations proposées après nouveau contrôle develop :
+V5__create_patrimoine_structure.sql ; V6__create_annonces_visites_structure.sql.
+Parents puis enfants, contraintes/index ; V1–V4 inchangées.
+
+## 6. Sécurité et environnement
+
+Socle : variables JWT/OTP/Google externalisées ; mot de passe Oracle non externalisé ; logs Security/OAuth2 DEBUG ; JWT émetteur/temps validés mais audience absente ; durée 3600 s (15 min proposée dans PDF) ; chaînes imposent authentification, permissions F2/F3 à ajouter ; droits courants à relire en base.
+Proposition : pas de refonte JWT/OIDC/OTP, documenter les écarts transversaux ; changements indispensables et validés uniquement.
+
+Java installé 21.0.12.1 ; JAVA_HOME présente.
+ORACLE_PASSWORD absente du processus courant (variables utilisateur pas encore vérifiées en phase 1).
+JWT_SECRET, OTP_SECRET, variables Google présentes, valeurs non affichées.
+Oracle localhost:1522 accessible TCP, SQL non vérifié.
+Mongo localhost:27017 et SMTP localhost:1025 inaccessibles.
+Ces contrôles TCP ne valident pas les services.
+
+FlywayMigrationTest exécute migrate() sur le schéma local proptech. Plusieurs tests chargent tout le contexte ; EmailServiceTest envoie réellement un message.
+Suite non lancée contre cette configuration sans base isolée.
+Non démontrés : OIDC complet, tous refus JWT, protocole C2, compatibilité du futur schéma.
+Aucun test annoncé comme réussi.
+
+## 7. Plan de migration proposé
+
+Lot 1 : confirmer 6863423 ou fournir la branche ; valider périmètre agent et disponibilités ; schéma Oracle isolé ; externaliser mot de passe sans recopier valeur historique.
+Lot 2 : nouveau fetch puis git switch -c feature/annonces-visites2 origin/develop ; si branche déjà créée, arrêt/inspection sans écrasement.
+Lot 3 : entités/contraintes/repositories F1 utilisés, migration patrimoine ; aucun controller/écran/CRUD F1 complet.
+Lot 4 : adapter entités F2/F3, brouillons et créneaux ; préserver interfaces ; identité Spring Security ; DTO/mappers ; parcours MVC et API minimale annonces/créneaux ; migrations ; ne pas annoncer visites/candidatures achevées.
+Lot 5 : tests validations/limites, brouillons, refus candidat/compte désactivé/autre agent, CSRF, champs sensibles non modifiables, pagination, créneaux adjacents/conflits, JPA/Flyway Oracle isolé et régression sans suppression de tests.
+
+Commandes prévues :
+.\mvnw.cmd clean compile
+.\mvnw.cmd test
+.\mvnw.cmd clean verify
+
+C2 confirmation visite à réaliser avec le workflow correspondant, sauf élargissement explicite.
+Lot 6 / checklist membre : publication/désactivation ; filtres V3 ; visites/transitions/résultats ; C2 partagé avec disponibilité ; test concurrent Oracle ; candidatures ; pièces privées F1 ; audit/outbox ; OpenAPI/scénarios bout en bout.
+
+## 8. État à la fin de la phase 1
+
+develop inchangée ; aucun fichier créé/modifié/supprimé/indexé ; aucun build/test exécuté ; git diff --check sans anomalie ; branches intactes ; aucun commit/merge/push.
+
+Validation demandée :
+1. Utiliser origin/review/f2-f3-00ff171 comme source F2/F3 V3 ?
+2. Valider plan/périmètre sans terminer visites/candidatures ?
+3. Quelle règle d’accès agent/bien ?
+4. Quel sens des périodes et motifs bloquants ?
+
+L’implémentation reste suspendue à cette validation.
+
+Note d’export : ce fichier texte reprend le contenu du rapport de phase 1 ; tableaux
+et diagramme sont transcrits en texte pour lecture sans rendu Markdown. Il décrit
+l’état historique de l’audit, pas les modifications ultérieures de l’implémentation.

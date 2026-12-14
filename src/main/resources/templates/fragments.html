@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link th:replace="~{fragments/branding :: favicon}">
+    <title th:text="${title + ' · PropTech'}">PropTech</title>
+    <link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
+    <link rel="stylesheet" th:href="@{/css/maintenance-signature.css}">
+    <script th:src="@{/js/maintenance-filters.js}" defer></script>
+</head>
+<body>
+
+<nav th:fragment="menu" class="navigation-espace" aria-label="Navigation principale">
+    <a th:replace="~{fragments/branding :: logo('navigation')}"></a>
+
+    <span class="nav-caption" sec:authorize="hasRole('GESTIONNAIRE')">Espace gestionnaire</span>
+    <span class="nav-caption" sec:authorize="hasRole('PROPRIETAIRE')">Espace propriétaire</span>
+    <span class="nav-caption" sec:authorize="hasRole('LOCATAIRE')">Espace locataire</span>
+    <span class="nav-caption" sec:authorize="hasRole('PRESTATAIRE')">Espace prestataire</span>
+
+    <div class="nav-liens">
+        <a th:href="@{/dashboard}"
+           th:attr="aria-current=${pageCourante == 'dashboard' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            Tableau de bord
+        </a>
+
+        <a sec:authorize="hasAnyRole('LOCATAIRE','GESTIONNAIRE')"
+           th:href="@{/incidents}"
+           th:attr="aria-current=${pageCourante == 'incidents' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+            </svg>
+            <span th:text="${#authorization.expression('hasRole(''GESTIONNAIRE'')') ? 'Incidents' : 'Mes incidents'}">Incidents</span>
+        </a>
+
+        <a sec:authorize="hasRole('LOCATAIRE')"
+           th:href="@{/incidents/nouveau}"
+           th:attr="aria-current=${pageCourante == 'nouveau-incident' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Signaler un incident
+        </a>
+
+        <a sec:authorize="hasAnyRole('PRESTATAIRE','GESTIONNAIRE')"
+           th:href="@{/interventions}"
+           th:attr="aria-current=${pageCourante == 'interventions' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>
+            </svg>
+            <span th:text="${#authorization.expression('hasRole(''GESTIONNAIRE'')') ? 'Interventions' : 'Mes interventions'}">Interventions</span>
+        </a>
+
+        <a sec:authorize="hasAnyRole('PROPRIETAIRE','GESTIONNAIRE')"
+           th:href="@{/reporting}"
+           th:attr="aria-current=${pageCourante == 'reporting' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3v18h18M7 16l4-4 4 3 5-6"/>
+            </svg>
+            Reporting
+        </a>
+    </div>
+
+    <div class="profil" sec:authorize="isAuthenticated()"
+         th:with="email=${#authentication != null ? #authentication.name : ''}">
+        <span class="avatar"
+              th:text="${!#strings.isEmpty(email) ? #strings.toUpperCase(#strings.substring(email,0,1)) : 'P'}">P</span>
+        <div>
+            <b sec:authorize="hasRole('GESTIONNAIRE')">Gestionnaire</b>
+            <b sec:authorize="hasRole('PROPRIETAIRE')">Propriétaire</b>
+            <b sec:authorize="hasRole('LOCATAIRE')">Locataire</b>
+            <b sec:authorize="hasRole('PRESTATAIRE')">Prestataire</b>
+            <small th:text="${email}" th:title="${email}"></small>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10 4H3v16h7M8 12h13m-5-5 5 5-5 5"/>
+                </svg>
+                Se déconnecter
+            </button>
+        </form>
+    </div>
+</nav>
+
+<div th:fragment="messages" aria-live="polite">
+    <p th:if="${succes}" th:text="${succes}" class="avis succes" role="status"></p>
+    <p th:if="${erreur}" th:text="${erreur}" class="avis refus" role="alert"></p>
+</div>
+
+</body>
+</html>
