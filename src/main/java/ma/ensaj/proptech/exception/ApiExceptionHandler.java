@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,12 +15,18 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import jakarta.servlet.http.HttpServletRequest;
-import ma.ensaj.proptech.dto.response.ApiErrorResponse;
+import jakarta.validation.ConstraintViolationException;
+import ma.ensaj.proptech.controller.api.ContratApiController;
+import ma.ensaj.proptech.controller.api.EcheanceApiController;
 import ma.ensaj.proptech.controller.api.PaymentCallbackController;
+import ma.ensaj.proptech.dto.response.ApiErrorResponse;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 @RestControllerAdvice(assignableTypes = {
-	    PaymentCallbackController.class
-	})
+    PaymentCallbackController.class,
+    ContratApiController.class,
+    EcheanceApiController.class
+})
 public class ApiExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -40,14 +47,48 @@ public class ApiExceptionHandler {
         );
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, IllegalArgumentException.class})
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodValidation(
+            HandlerMethodValidationException ex,
+            HttpServletRequest request) {
+
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        ex.getParameterValidationResults().forEach(result -> {
+            String paramName = result.getMethodParameter().getParameterName();
+            for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                if (error instanceof FieldError fieldError) {
+                    fieldErrors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
+                } else if (paramName != null && error.getDefaultMessage() != null) {
+                    fieldErrors.putIfAbsent(paramName, error.getDefaultMessage());
+                }
+            }
+        });
+
+        return buildResponse(
+            HttpStatus.BAD_REQUEST,
+            "Les données envoyées sont invalides.",
+            request,
+            fieldErrors
+        );
+    }
+
+    @ExceptionHandler({
+        HttpMessageNotReadableException.class,
+        IllegalArgumentException.class,
+        ConstraintViolationException.class
+    })
     public ResponseEntity<ApiErrorResponse> handleBadRequest(
             Exception ex,
             HttpServletRequest request) {
 
-        String message = (ex instanceof HttpMessageNotReadableException)
-            ? "Corps de requête JSON invalide ou illisible."
-            : ex.getMessage();
+        String message;
+        if (ex instanceof HttpMessageNotReadableException) {
+            message = "Corps de requête JSON invalide ou illisible.";
+        } else if (ex instanceof ConstraintViolationException) {
+            message = "Un ou plusieurs paramètres de la requête sont invalides.";
+        } else {
+            message = ex.getMessage();
+        }
 
         return buildResponse(HttpStatus.BAD_REQUEST, message, request, Map.of());
     }
