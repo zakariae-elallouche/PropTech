@@ -28,7 +28,9 @@ public class OutboxSyncWorker {
     private static final List<String> AGREGATS_SUPPORTES = List.of(
             OutboxEvent.AGREGAT_INTERVENTION,
             OutboxEvent.AGREGAT_VISITE,
-            OutboxEvent.AGREGAT_CANDIDATURE
+            OutboxEvent.AGREGAT_CANDIDATURE,
+            OutboxEvent.AGREGAT_CONTRAT,
+            OutboxEvent.AGREGAT_PAIEMENT
     );
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -95,7 +97,10 @@ public class OutboxSyncWorker {
                         event.getPayload(), RapportTechniquePayload.class);
                 rapportTechniqueService.projeterDepuisPayload(event.getId(), payload);
             }
-            case OutboxEvent.AGREGAT_VISITE, OutboxEvent.AGREGAT_CANDIDATURE -> {
+            case OutboxEvent.AGREGAT_VISITE,
+                 OutboxEvent.AGREGAT_CANDIDATURE,
+                 OutboxEvent.AGREGAT_CONTRAT,
+                 OutboxEvent.AGREGAT_PAIEMENT -> {
                 Map<String, Object> payload = objectMapper.readValue(event.getPayload(), MAP_TYPE);
                 evenementActiviteService.projeterDepuisOutbox(
                         event.getId(),

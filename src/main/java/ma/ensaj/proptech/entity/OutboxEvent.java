@@ -18,6 +18,8 @@ public class OutboxEvent {
     public static final String AGREGAT_INTERVENTION = "INTERVENTION";
     public static final String AGREGAT_VISITE = "VISITE";
     public static final String AGREGAT_CANDIDATURE = "CANDIDATURE";
+    public static final String AGREGAT_CONTRAT = "CONTRAT";
+    public static final String AGREGAT_PAIEMENT = "PAIEMENT";
     public static final String TYPE_RAPPORT_SOUMIS = "INTERVENTION.RAPPORT_SOUMIS";
     public static final String TYPE_RAPPORT_CORRIGE = "INTERVENTION.RAPPORT_CORRIGE";
 
