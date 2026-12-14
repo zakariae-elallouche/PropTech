@@ -209,4 +209,27 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<id>without-external-tests</id>
+			<activation>
+				<property>
+					<name>proptech.external-tests</name>
+					<value>false</value>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<excludedGroups>external</excludedGroups>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

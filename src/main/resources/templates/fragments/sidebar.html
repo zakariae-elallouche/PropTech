@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+	<aside th:fragment="sidebar" class="sidebar">
+		<a class="brand" th:href="@{/dashboard}">
+			<span class="brand-mark" aria-hidden="true">P</span> PropTech
+		</a>
+		<details class="navigation" open>
+			<summary>Navigation</summary>
+			<nav aria-label="Navigation principale">
+				<a th:href="@{/dashboard}">Vue d'ensemble</a>
+				<a th:if="${accesPatrimoine}" th:href="@{/patrimoine/biens}">Patrimoine immobilier</a>
+				<p class="nav-label">À venir dans votre espace</p>
+				<span>Annonces et visites</span>
+				<span>Contrats et finances</span>
+				<span>Maintenance</span>
+			</nav>
+		</details>
+		<p class="sidebar-note">Un patrimoine organisé.<br>Un historique préservé.</p>
+	</aside>
+</html>
