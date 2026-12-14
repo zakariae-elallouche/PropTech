@@ -40,7 +40,13 @@ public class MvcExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ModelAndView introuvable() { return erreur(HttpStatus.NOT_FOUND, "La ressource demandée est introuvable."); }
 
-    @ExceptionHandler({OperationMetierException.class, ReferenceBienAlreadyExistsException.class})
+    @ExceptionHandler({
+        OperationMetierException.class,
+        ReferenceBienAlreadyExistsException.class,
+        ConflitContratException.class,
+        TransitionStatutInvalideException.class,
+        PaiementInvalideException.class
+    })
     public ModelAndView conflit(RuntimeException ex) { return erreur(HttpStatus.CONFLICT, ex.getMessage()); }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -48,7 +54,8 @@ public class MvcExceptionHandler {
 
     @ExceptionHandler({BindException.class, HandlerMethodValidationException.class, ConstraintViolationException.class,
         MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class,
-        MissingServletRequestPartException.class, IllegalArgumentException.class, InvalidFileException.class})
+        MissingServletRequestPartException.class, IllegalArgumentException.class, InvalidFileException.class,
+        OtpException.class})
     public ModelAndView invalide() { return erreur(HttpStatus.BAD_REQUEST, "La requête ou le fichier est invalide. Vérifiez les champs et le format autorisé."); }
 
     @ExceptionHandler(Exception.class)

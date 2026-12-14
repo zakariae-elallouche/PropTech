@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,6 +85,26 @@ public class ContratService {
     private final ContratMapper contratMapper;
     private final UtilisateurCourant utilisateurCourant;
     private final OutboxEventPublisher outboxEventPublisher;
+
+    public record BienOption(Long id, String reference, String ville, String adresse) {}
+
+    public record LocataireOption(Long id, String email) {}
+
+    public List<BienOption> listerBiensActifs() {
+        exigerGestionnaire();
+        return bienRepository
+            .findByActifTrue(PageRequest.of(0, 200, Sort.by("reference").ascending()))
+            .map(b -> new BienOption(b.getId(), b.getReference(), b.getVille(), b.getAdresse()))
+            .getContent();
+    }
+
+    public List<LocataireOption> listerLocatairesActifs() {
+        exigerGestionnaire();
+        return utilisateurRepository
+            .findByRole_NomAndActifTrueOrderByEmailAsc(ROLE_LOCATAIRE).stream()
+            .map(u -> new LocataireOption(u.getId(), u.getEmail()))
+            .toList();
+    }
 
     public Page<ContratResponse> lister(StatutContrat statut, Long bienId, Pageable pageable) {
         Utilisateur courant = utilisateurCourant.get();
