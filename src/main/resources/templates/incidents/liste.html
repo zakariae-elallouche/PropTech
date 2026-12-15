@@ -11,7 +11,7 @@
     <header class="entete">
         <div>
             <h1 th:text="${gestionnaire} ? 'Incidents' : 'Mes demandes'"></h1>
-            <p class="entete-sous-titre">Gérez et suivez tous les incidents signalés sur le parc immobilier.</p>
+            <p class="entete-sous-titre" th:text="${gestionnaire} ? 'Gérez et suivez les incidents signalés sur le parc immobilier.' : 'Suivez vos demandes de maintenance et leur avancement.'"></p>
         </div>
         <a sec:authorize="hasRole('LOCATAIRE')" th:href="@{/incidents/nouveau}" class="action-signature">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -69,18 +69,18 @@
                     th:attr="data-categorie=${i.categorie()},data-statut=${i.statut()},data-search=${'#INC-' + i.id() + ' ' + i.bienReference() + ' ' + i.locataireEmail() + ' ' + i.categorie() + ' ' + i.description()}">
                     <td><span class="ref-code" th:text="'#INC-' + ${i.id()}"></span></td>
                     <td th:text="${#temporals.format(i.dateSignalement(), 'dd/MM/yyyy HH:mm')}"></td>
-                    <td th:text="${i.bienReference()}"></td>
+                    <td><span class="ref-code" th:text="${i.bienReference()}"></span></td>
                     <td th:if="${gestionnaire}" th:text="${i.locataireEmail()}"></td>
-                    <td th:text="${i.categorie()}"></td>
+                    <td th:text="#{${'categorie.' + i.categorie()}}"></td>
                     <td>
                         <span class="badge"
                               th:classappend="'priorite-' + ${#strings.toLowerCase(i.priorite())}"
-                              th:text="${i.priorite()}"></span>
+                              th:text="#{${'priorite.' + i.priorite()}}"></span>
                     </td>
                     <td>
                         <span class="badge"
                               th:classappend="'statut-' + ${#strings.toLowerCase(i.statut())}"
-                              th:text="${i.statut()}"></span>
+                              th:text="#{${'statut.' + i.statut()}}"></span>
                     </td>
                     <td class="col-action">
                         <a class="button subtle btn-compact" th:href="@{/incidents/{id}(id=${i.id()})}">

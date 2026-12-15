@@ -25,7 +25,8 @@ public class MaintenanceMapper {
             incident.getDateSignalement(),
             incident.getBien().getId(),
             incident.getBien().getReference(),
-            incident.getLocataire().getEmail()
+            incident.getLocataire().getEmail(),
+            incident.getBien().getType()
         );
     }
 

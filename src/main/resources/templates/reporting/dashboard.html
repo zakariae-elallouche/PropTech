@@ -8,12 +8,12 @@
 <main class="container">
     <div th:replace="~{fragments :: messages}"></div>
 
-    <header class="card hero-welcome">
-        <div class="hero-welcome-copy">
+    <header class="card reporting-header">
+        <div class="reporting-heading">
             <h1 sec:authorize="hasRole('GESTIONNAIRE')">Reporting et statistiques</h1>
             <h1 sec:authorize="hasRole('PROPRIETAIRE')">Tableau de bord propriétaire</h1>
             <p class="entete-sous-titre">Synthèse des loyers, impayés, occupation et coûts de maintenance.</p>
-            <div class="hero-meta">
+            <div class="reporting-meta">
                 <span class="periode-badge">
                     Période :
                     <strong th:text="${#temporals.format(ind.debut(), 'dd/MM/yyyy')}"></strong>
@@ -25,13 +25,7 @@
                 </span>
             </div>
         </div>
-        <div class="hero-welcome-media" aria-hidden="true">
-            <img th:src="@{/images/panorama.jpg}" alt="">
-        </div>
-    </header>
-
-    <search>
-        <form th:action="@{/reporting}" method="get" class="card filtre-periode" aria-label="Filtrer par période">
+        <form th:action="@{/reporting}" method="get" class="reporting-filters" aria-label="Filtrer par période">
             <div class="field">
                 <label for="debut">Date de début</label>
                 <input id="debut" type="date" name="debut" th:value="${ind.debut()}">
@@ -46,7 +40,7 @@
             </div>
             <p class="filtre-note">Seuls les paiements confirmés comptent dans les revenus.</p>
         </form>
-    </search>
+    </header>
 
     <section class="indicateurs" aria-label="Indicateurs clés">
         <article class="card">

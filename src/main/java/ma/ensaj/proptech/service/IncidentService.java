@@ -144,7 +144,7 @@ public class IncidentService {
 
         acces.exigerRole(email, GESTIONNAIRE);
 
-        Incident incident = trouver(id);
+        Incident incident = trouverPourMiseAJour(id);
         exigerNonCloture(incident);
 
         incident.setCategorie(valeurAutorisee(
@@ -162,7 +162,7 @@ public class IncidentService {
 
         acces.exigerRole(email, GESTIONNAIRE);
 
-        Incident incident = trouver(id);
+        Incident incident = trouverPourMiseAJour(id);
 
         if (!Incident.RESOLU.equals(incident.getStatut())) {
             throw new IllegalStateException(
@@ -180,6 +180,10 @@ public class IncidentService {
         return incidentRepository.findById(id)
                 .orElseThrow(() ->
                     new ResourceNotFoundException("Incident introuvable"));
+    }
+
+    private Incident trouverPourMiseAJour(Long id) {
+        return incidentRepository.findByIdForUpdate(id).orElseGet(() -> trouver(id));
     }
 
     private void exigerNonCloture(Incident incident) {

@@ -35,7 +35,7 @@ public class ChallengeOtp {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "utilisateur_id", nullable = false)
     private Utilisateur utilisateur;
-    
+
     @Column(name = "version_contrat_id")
     private Long versionContratId;
 

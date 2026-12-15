@@ -61,6 +61,21 @@ public class ReportingCalculator {
             LocalDate fin,
             LocalDate aujourdhui) {
 
+        return calculer(biens, echeances, paiements, paiements, biensOccupes,
+                interventions, debut, fin, aujourdhui);
+    }
+
+    public IndicateursResponse calculer(
+            List<Bien> biens,
+            List<Echeance> echeances,
+            List<Paiement> paiementsPourEcheances,
+            List<Paiement> paiementsConfirmesPeriode,
+            Set<Long> biensOccupes,
+            List<Intervention> interventions,
+            LocalDate debut,
+            LocalDate fin,
+            LocalDate aujourdhui) {
+
         Map<Long, Cumul> parBien = new LinkedHashMap<>();
         for (Bien bien : biens) {
             parBien.put(bien.getId(), new Cumul());
@@ -70,7 +85,7 @@ public class ReportingCalculator {
 
         // Paiements regroupes par echeance
         Map<Long, List<PaiementExistant>> paiementsParEcheance = new HashMap<>();
-        for (Paiement p : paiements) {
+        for (Paiement p : paiementsPourEcheances) {
             paiementsParEcheance
                 .computeIfAbsent(p.getEcheance().getId(), k -> new ArrayList<>())
                 .add(new PaiementExistant(p.getMontant(), p.getStatut()));
@@ -86,7 +101,6 @@ public class ReportingCalculator {
             List<PaiementExistant> existants =
                 paiementsParEcheance.getOrDefault(e.getId(), List.of());
 
-            BigDecimal recu = soldeCalculator.calculerTotalConfirme(existants);
             BigDecimal impaye = ZERO;
 
             if (soldeCalculator.estEnRetard(
@@ -97,13 +111,11 @@ public class ReportingCalculator {
             }
 
             attendu = attendu.add(e.getMontant());
-            confirme = confirme.add(recu);
             impayes = impayes.add(impaye);
 
             Cumul cumul = parBien.get(e.getContrat().getBien().getId());
             if (cumul != null) {
                 cumul.attendu = cumul.attendu.add(e.getMontant());
-                cumul.confirme = cumul.confirme.add(recu);
                 cumul.impaye = cumul.impaye.add(impaye);
             }
 
@@ -112,8 +124,35 @@ public class ReportingCalculator {
                 : YearMonth.from(e.getDateLimite()).toString();
             Cumul cumulMois = parMois.computeIfAbsent(mois, k -> new Cumul());
             cumulMois.attendu = cumulMois.attendu.add(e.getMontant());
-            cumulMois.confirme = cumulMois.confirme.add(recu);
             cumulMois.impaye = cumulMois.impaye.add(impaye);
+        }
+
+        // Cash income is grouped by confirmation date, independent of the due month.
+        for (Paiement paiement : paiementsConfirmesPeriode) {
+            if (paiement.getStatut() != ma.ensaj.proptech.entity.StatutPaiement.CONFIRME
+                    || paiement.getMontant() == null
+                    || paiement.getEcheance() == null
+                    || paiement.getEcheance().getContrat() == null
+                    || paiement.getEcheance().getContrat().getBien() == null) {
+                continue;
+            }
+            LocalDate dateRevenu = paiement.getDateConfirmation() != null
+                    ? paiement.getDateConfirmation().toLocalDate()
+                    : paiement.getDateVersement() != null
+                        ? paiement.getDateVersement().toLocalDate()
+                        : paiement.getEcheance().getDateLimite();
+            if (dateRevenu == null || dateRevenu.isBefore(debut) || dateRevenu.isAfter(fin)) {
+                continue;
+            }
+            BigDecimal montant = paiement.getMontant();
+            confirme = confirme.add(montant);
+            Cumul cumulBien = parBien.get(paiement.getEcheance().getContrat().getBien().getId());
+            if (cumulBien != null) {
+                cumulBien.confirme = cumulBien.confirme.add(montant);
+            }
+            String moisConfirmation = YearMonth.from(dateRevenu).toString();
+            Cumul cumulMois = parMois.computeIfAbsent(moisConfirmation, k -> new Cumul());
+            cumulMois.confirme = cumulMois.confirme.add(montant);
         }
 
         // Interventions
@@ -121,8 +160,8 @@ public class ReportingCalculator {
         long nbCloturees = 0;
         BigDecimal cout = ZERO;
 
+        // Les volumes sont globaux; seuls les couts sont limites a la periode.
         for (Intervention i : interventions) {
-
             nbInterventions++;
 
             if (Intervention.CLOTUREE.equals(i.getStatut())) {
@@ -226,6 +265,7 @@ public class ReportingCalculator {
             && !i.getDateFin().isBefore(debut)
             && !i.getDateFin().isAfter(fin);
     }
+
 
     private BigDecimal arrondi(BigDecimal valeur) {
         return valeur.setScale(2, RoundingMode.HALF_UP);

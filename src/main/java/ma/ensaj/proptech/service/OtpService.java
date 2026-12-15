@@ -30,9 +30,9 @@ import org.springframework.transaction.annotation.Propagation;
 @RequiredArgsConstructor
 public class OtpService {
 
-	@Value("${app.otp.max-attempts}")
-	private int maxAttempts;
-	
+    @Value("${app.otp.max-attempts}")
+    private int maxAttempts;
+
     private final ChallengeOtpRepository otpRepository;
 
     private final UtilisateurRepository utilisateurRepository;
@@ -218,7 +218,7 @@ public class OtpService {
             resendDelay
         );
     }
-    
+
     @Transactional(propagation = Propagation.MANDATORY)
     public OtpVerificationResult verifyAndConsume(
             Long utilisateurId,

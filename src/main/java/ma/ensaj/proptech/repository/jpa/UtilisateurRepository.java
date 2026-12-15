@@ -21,7 +21,7 @@ public interface UtilisateurRepository
     java.util.List<Utilisateur> findByRole_NomAndActifTrueOrderByEmailAsc(String role);
 
     long countByRole_Nom(String role);
-    
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM Utilisateur u WHERE u.id = :id")
     Optional<Utilisateur> findByIdForUpdate(

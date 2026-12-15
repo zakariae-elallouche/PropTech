@@ -16,12 +16,12 @@
 
     <header class="entete">
         <div>
-            <h1>Intervention <span th:text="'#INT-' + ${intervention.id()}"></span></h1>
-            <p class="entete-sous-titre" th:text="'Incident #INC-' + ${intervention.incidentId()} + ' · ' + ${intervention.prestataireEmail()}"></p>
+            <h1>Intervention <span class="ref-code" th:text="'#INT-' + ${intervention.id()}"></span></h1>
+            <p class="entete-sous-titre">Incident <span class="ref-code" th:text="'#INC-' + ${intervention.incidentId()}"></span> · <span class="email-cell" th:text="${intervention.prestataireEmail()}" th:title="${intervention.prestataireEmail()}"></span></p>
         </div>
         <span class="badge"
               th:classappend="'statut-' + ${#strings.toLowerCase(intervention.statut())}"
-              th:text="${intervention.statut()}"></span>
+              th:text="#{${'statut.' + intervention.statut()}}"></span>
     </header>
 
     <div class="layout-split">
@@ -34,9 +34,6 @@
                     <div>
                         <div class="dossier-title-row">
                             <h2>Détails de l'intervention</h2>
-                            <span class="badge"
-                                  th:classappend="'statut-' + ${#strings.toLowerCase(intervention.statut())}"
-                                  th:text="${intervention.statut()}"></span>
                         </div>
                         <span class="muted" th:text="'Incident #INC-' + ${intervention.incidentId()} + ' · ' + ${intervention.prestataireEmail()}"></span>
                     </div>
@@ -46,7 +43,7 @@
                     <div>
                         <dt>Incident lié</dt>
                         <dd>
-                            <a th:href="@{/incidents/{id}(id=${intervention.incidentId()})}"
+                            <a class="ref-code" th:href="@{/incidents/{id}(id=${intervention.incidentId()})}"
                                th:text="'#INC-' + ${intervention.incidentId()}"></a>
                         </dd>
                     </div>
@@ -78,7 +75,7 @@
                     </div>
                     <span class="badge"
                           th:classappend="'statut-' + ${#strings.toLowerCase(intervention.syncStatut())}"
-                          th:text="${intervention.syncStatut()}"></span>
+                          th:text="#{${'sync.' + intervention.syncStatut()}}"></span>
                 </div>
 
                 <p class="muted" th:if="${intervention.syncTentatives() > 0}"
@@ -128,7 +125,7 @@
                     <h2 id="table-corrections-titre">Historique des corrections</h2>
                 </div>
                 <p class="empty-state" th:if="${#lists.isEmpty(corrections)}">Aucune correction enregistrée.</p>
-                <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="table-corrections-titre"
+                <div class="table-wrapper corrections-table-wrapper" tabindex="0" role="region" aria-labelledby="table-corrections-titre"
                      th:unless="${#lists.isEmpty(corrections)}">
                     <table>
                         <thead>
@@ -141,12 +138,12 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="c : ${corrections}">
+                        <tr th:each="c : ${corrections}" data-correction-row>
                             <td th:text="${#temporals.format(c.dateCorrection(), 'dd/MM/yyyy HH:mm')}"></td>
-                            <td th:text="${c.auteurEmail()}"></td>
+                            <td class="email-cell" th:text="${c.auteurEmail()}" th:title="${c.auteurEmail()}"></td>
                             <td th:text="${c.motif()}"></td>
-                            <td th:text="${c.anciennesValeurs()}"></td>
-                            <td th:text="${c.nouvellesValeurs()}"></td>
+                            <td data-correction-values th:text="${c.anciennesValeurs()}"></td>
+                            <td data-correction-values th:text="${c.nouvellesValeurs()}"></td>
                         </tr>
                         </tbody>
                     </table>
@@ -157,19 +154,19 @@
         <aside class="stack">
             <section class="card recap-card">
                 <span class="rubrique">Récapitulatif</span>
-                <h2 th:text="'#INT-' + ${intervention.id()}"></h2>
+                <h2 class="ref-code" th:text="'#INT-' + ${intervention.id()}"></h2>
                 <div class="recap-items">
                     <div class="recap-item">
                         <span>Incident</span>
-                        <strong th:text="'#INC-' + ${intervention.incidentId()}"></strong>
+                        <strong class="ref-code" th:text="'#INC-' + ${intervention.incidentId()}"></strong>
                     </div>
                     <div class="recap-item">
                         <span>Statut</span>
-                        <strong th:text="${intervention.statut()}"></strong>
+                        <strong th:text="#{${'statut.' + intervention.statut()}}"></strong>
                     </div>
                     <div class="recap-item">
                         <span>État du rapport</span>
-                        <strong th:text="${intervention.syncStatut()}"></strong>
+                        <strong th:text="#{${'sync.' + intervention.syncStatut()}}"></strong>
                     </div>
                 </div>
             </section>

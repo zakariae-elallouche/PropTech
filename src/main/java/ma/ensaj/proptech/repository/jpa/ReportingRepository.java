@@ -13,6 +13,7 @@ import ma.ensaj.proptech.entity.Echeance;
 import ma.ensaj.proptech.entity.Intervention;
 import ma.ensaj.proptech.entity.Paiement;
 import ma.ensaj.proptech.entity.StatutContrat;
+import ma.ensaj.proptech.entity.StatutPaiement;
 import ma.ensaj.proptech.entity.StatutVersionContrat;
 import org.springframework.stereotype.Repository;
 
@@ -78,6 +79,29 @@ public class ReportingRepository {
 
         q.setParameter("debut", debut);
         q.setParameter("fin", fin);
+        q.setParameter("statuts", STATUTS_LOYER);
+        lier(q, proprietaireId);
+        return q.getResultList();
+    }
+
+
+    /** Cash income is attributed to the date the payment was confirmed. */
+    public List<Paiement> paiementsConfirmes(
+            Long proprietaireId, LocalDate debut, LocalDate fin) {
+
+        TypedQuery<Paiement> q = em.createQuery(
+            "select p from Paiement p "
+            + "join fetch p.echeance e "
+            + "join fetch e.contrat c join fetch c.bien b "
+            + "where p.statut = :confirme "
+            + "and p.dateConfirmation >= :debut and p.dateConfirmation < :finExclusive "
+            + "and c.statut in :statuts and b.actif = true"
+            + filtre(proprietaireId),
+            Paiement.class);
+
+        q.setParameter("confirme", StatutPaiement.CONFIRME);
+        q.setParameter("debut", debut.atStartOfDay());
+        q.setParameter("finExclusive", fin.plusDays(1).atStartOfDay());
         q.setParameter("statuts", STATUTS_LOYER);
         lier(q, proprietaireId);
         return q.getResultList();

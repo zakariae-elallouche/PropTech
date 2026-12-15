@@ -42,6 +42,7 @@ button:disabled, .button[aria-disabled='true'] { opacity: .55; cursor: not-allow
 h1,h2,h3,legend { color: var(--ink); letter-spacing: -.035em; }
 h1 { font-size: clamp(1.9rem,3.5vw,2.8rem); line-height: 1.12; font-weight: 750; }
 h2,legend { font-weight: 650; }
+body.espace-maintenance h1, body.espace-maintenance h2, body.espace-maintenance h3 { font-family: Georgia, 'Times New Roman', serif; }
 small,.muted,.hint,.demo-note,.trail,dt,.panel-foot { color: var(--muted); }
 .eyebrow { color: var(--primary-light); letter-spacing: .15em; }
 /* Navigation: preserve the two existing layouts, unify their appearance. */

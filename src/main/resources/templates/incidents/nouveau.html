@@ -42,14 +42,14 @@
                     <div class="field">
                         <label for="categorie">Catégorie *</label>
                         <select id="categorie" name="categorie" required>
-                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+                            <option th:each="c : ${categories}" th:value="${c}" th:text="#{${'categorie.' + c}}"></option>
                         </select>
                     </div>
 
                     <div class="field">
                         <label for="priorite">Priorité *</label>
                         <select id="priorite" name="priorite" required>
-                            <option th:each="p : ${priorites}" th:value="${p}" th:text="${p}"></option>
+                            <option th:each="p : ${priorites}" th:value="${p}" th:text="#{${'priorite.' + p}}"></option>
                         </select>
                     </div>
                 </div>
@@ -90,9 +90,6 @@
                     <span>Priorité</span>
                     <strong id="recap-priorite">-</strong>
                 </div>
-            </div>
-            <div class="recap-media">
-                <img th:src="@{/images/panorama.jpg}" alt="Illustration du bien immobilier">
             </div>
         </aside>
     </div>

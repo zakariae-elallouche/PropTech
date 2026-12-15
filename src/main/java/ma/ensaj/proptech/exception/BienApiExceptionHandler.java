@@ -15,12 +15,12 @@ import ma.ensaj.proptech.controller.api.DisponibiliteApiController;
 import ma.ensaj.proptech.controller.api.DocumentApiController;
 
 @RestControllerAdvice(assignableTypes = {
-	    BienApiController.class,
-	    AffectationAgentBienApiController.class,
-	    EquipementApiController.class,
-	    DisponibiliteApiController.class,
-	    DocumentApiController.class
-	})
+        BienApiController.class,
+        AffectationAgentBienApiController.class,
+        EquipementApiController.class,
+        DisponibiliteApiController.class,
+        DocumentApiController.class
+    })
 public class BienApiExceptionHandler {
 
     @ExceptionHandler(ArchivageBienException.class)
@@ -101,7 +101,7 @@ public class BienApiExceptionHandler {
             ex.getMessage()
         );
     }
-    
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(
             IllegalArgumentException exception) {
