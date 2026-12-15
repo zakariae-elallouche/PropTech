@@ -25,5 +25,9 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Bootstrap Maven wrapper
+        shell: bash
+        run: bash ./.github/scripts/bootstrap-maven.sh
+
       - name: Run unit tests, Checkstyle and SpotBugs
         run: bash ./mvnw -B -Dproptech.external-tests=false verify
