@@ -30,6 +30,30 @@ INSERT INTO utilisateurs (email, password_hash, actif, role_id)
 SELECT 'prestataire2@test.ma', '$2a$10$zMDZqJRWYFFJGONl1DtlKOlJK/vKU/b/vzCslsD/NjDNP7jG9gzhW', 1, r.id FROM roles r
 WHERE r.nom = 'PRESTATAIRE'
   AND NOT EXISTS (SELECT 1 FROM utilisateurs u WHERE u.email = 'prestataire2@test.ma');
+-- Membre 2 : comptes de demonstration F2/F3
+
+INSERT INTO utilisateurs (email, password_hash, actif, role_id)
+SELECT 'agent@test.ma',
+       '$2a$10$zMDZqJRWYFFJGONl1DtlKOlJK/vKU/b/vzCslsD/NjDNP7jG9gzhW',
+       1, r.id
+FROM roles r
+WHERE r.nom = 'AGENT'
+  AND NOT EXISTS (
+      SELECT 1 FROM utilisateurs u
+      WHERE u.email = 'agent@test.ma'
+  );
+
+INSERT INTO utilisateurs (email, password_hash, actif, role_id)
+SELECT 'candidat@test.ma',
+       '$2a$10$zMDZqJRWYFFJGONl1DtlKOlJK/vKU/b/vzCslsD/NjDNP7jG9gzhW',
+       1, r.id
+FROM roles r
+WHERE r.nom = 'CANDIDAT'
+  AND NOT EXISTS (
+      SELECT 1 FROM utilisateurs u
+      WHERE u.email = 'candidat@test.ma'
+  );
+
 
 INSERT INTO biens (reference, proprietaire_id, adresse, ville, type, surface, actif)
 SELECT 'BIEN-DEV-001', u.id, '12 rue Mohammed V', 'El Jadida', 'APPARTEMENT', 75.50, 1
