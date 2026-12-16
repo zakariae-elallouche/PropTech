@@ -14,6 +14,7 @@ import ma.ensaj.proptech.service.storage.DocumentDownload;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -165,11 +166,54 @@ class PatrimoineMvcTest {
     void shouldActuallyRenderEveryMvcPage(String path) throws Exception {
         mvc.perform(get(path).with(user("manager@example.com").roles("GESTIONNAIRE")))
             .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
-            .andExpect(content().string(matchesPattern("(?s).*href=\"/css/proptech.css\".*href=\"/css/proptech-signature.css\".*</head>.*")))
+            .andExpect(content().string(matchesPattern("(?s).*href=\"/css/proptech.css\".*href=\"/css/proptech-signature.css\".*href=\"/css/maintenance-signature.css\".*href=\"/css/patrimoine-signature.css\".*</head>.*")))
+            .andExpect(content().string(containsString("class=\"espace-maintenance patrimoine-layout\"")))
+            .andExpect(content().string(containsString("class=\"navigation-espace\"")))
+            .andExpect(content().string(matchesPattern("(?s).*<nav[^>]*class=\"navigation-espace\".*<div class=\"profil\".*<form[^>]*action=\"/logout\".*name=\"_csrf\".*</nav>.*<main.*")))
+            .andExpect(content().string(not(containsString("class=\"app-header\""))))
+            .andExpect(content().string(not(containsString("class=\"workspace\""))))
             .andExpect(content().string(containsString("href=\"/images/branding/favicon.png\"")))
             .andExpect(content().string(containsString("src=\"/images/branding/proptech-ivoire.png\"")))
             .andExpect(content().string(not(containsString("À venir dans votre espace"))))
             .andExpect(content().string(containsString("PropTech")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/dashboard", "/patrimoine/biens", "/patrimoine/biens/nouveau",
+        "/patrimoine/biens/10/equipements", "/patrimoine/biens/10/documents"})
+    void shouldHighlightCurrentSectionAndRenderOnlyOneLogoutInSidebar(String path) throws Exception {
+        String section = path.startsWith("/patrimoine/") ? "/patrimoine/biens" : "/dashboard";
+        String html = mvc.perform(get(path).with(user("manager@example.com").roles("GESTIONNAIRE")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(java.util.regex.Pattern.compile("<a[^>]*href=\"" + section
+            + "\"[^>]*aria-current=\"page\"").matcher(html).find());
+        assertEquals(1L, java.util.regex.Pattern.compile("action=\"/logout\"").matcher(html).results().count());
+        assertTrue(html.indexOf("class=\"profil\"") < html.indexOf("action=\"/logout\""));
+        assertTrue(html.indexOf("action=\"/logout\"") < html.indexOf("</nav>"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "GESTIONNAIRE, /dashboard, true, true, true, true, true",
+        "PROPRIETAIRE, /dashboard, true, true, false, false, true",
+        "LOCATAIRE, /dashboard, false, true, true, false, false",
+        "PRESTATAIRE, /dashboard, false, false, false, true, false",
+        "CANDIDAT, /dashboard, false, false, false, false, false",
+        "AGENT, /patrimoine/biens, true, false, false, false, false"
+    })
+    void shouldKeepSharedNavigationRoleAware(String role, String path, boolean patrimoine,
+            boolean contrats, boolean incidents, boolean interventions, boolean reporting) throws Exception {
+        when(profil.courant()).thenReturn(new UtilisateurResponse(1L,"member@example.com",true,role));
+        String html = mvc.perform(get(path).with(user("member@example.com").roles(role)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String navigation = html.substring(html.indexOf("<nav"), html.indexOf("</nav>") + 6);
+        assertEquals(patrimoine, navigation.contains("href=\"/patrimoine/biens\""));
+        assertEquals(contrats, navigation.contains("href=\"/contrats\""));
+        assertEquals(incidents, navigation.contains("href=\"/incidents\""));
+        assertEquals(interventions, navigation.contains("href=\"/interventions\""));
+        assertEquals(reporting, navigation.contains("href=\"/reporting\""));
+        assertTrue(navigation.contains("member@example.com"));
+        assertTrue(navigation.contains("action=\"/logout\""));
     }
 
     @Test

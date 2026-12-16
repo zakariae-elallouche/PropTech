@@ -248,7 +248,8 @@ body.espace-maintenance .back-link svg {
   stroke-linejoin: round;
 }
 
-body.espace-maintenance .entete {
+body.espace-maintenance .entete,
+body.espace-maintenance .page-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -257,7 +258,8 @@ body.espace-maintenance .entete {
   margin-block-end: 1.5rem;
 }
 
-body.espace-maintenance .entete h1 {
+body.espace-maintenance .entete h1,
+body.espace-maintenance .page-title h1 {
   margin: 0;
   font: 600 clamp(1.65rem, 2.6vw, 2.25rem)/1.15 Georgia, 'Times New Roman', serif;
   color: #2B1B17;
@@ -265,13 +267,15 @@ body.espace-maintenance .entete h1 {
 }
 
 body.espace-maintenance .entete .entete-sous-titre,
+body.espace-maintenance .page-title .muted,
 body.espace-maintenance .hero-welcome .entete-sous-titre {
   margin: .35rem 0 0;
   color: #6E5C52;
   font-size: .96rem;
 }
 
-body.espace-maintenance .rubrique {
+body.espace-maintenance .rubrique,
+body.espace-maintenance .eyebrow {
   font: 600 .7rem/1.4 Consolas, monospace;
   text-transform: uppercase;
   letter-spacing: .14em;
@@ -359,7 +363,8 @@ body.espace-maintenance .periode-badge {
 }
 
 /* Alertes */
-body.espace-maintenance .avis {
+body.espace-maintenance .avis,
+body.espace-maintenance .alert {
   border: 1px solid #E2D4C3;
   border-inline-start: .32rem solid #6B232C;
   border-radius: .75rem;
@@ -369,13 +374,15 @@ body.espace-maintenance .avis {
   background: #FFFCF8;
 }
 
-body.espace-maintenance .avis.succes {
+body.espace-maintenance .avis.succes,
+body.espace-maintenance .alert.success {
   border-inline-start-color: #246342;
   background: #EAF6EE;
   color: #1E5236;
 }
 
-body.espace-maintenance .avis.refus {
+body.espace-maintenance .avis.refus,
+body.espace-maintenance .alert.danger {
   border-inline-start-color: #A42836;
   background: #FCEBEE;
   color: #841E2B;
@@ -391,7 +398,8 @@ body.espace-maintenance .panel {
   padding: clamp(1.15rem, 2.2vw, 1.55rem);
 }
 
-body.espace-maintenance .card h2 {
+body.espace-maintenance .card h2,
+body.espace-maintenance .panel h2 {
   margin-block-start: 0;
   font: 600 1.25rem/1.25 Georgia, 'Times New Roman', serif;
   color: #2B1B17;
@@ -462,7 +470,8 @@ body.espace-maintenance .indicateurs .card small {
 }
 
 /* Barre de recherche & filtres dans les tableaux */
-body.espace-maintenance .table-toolbar {
+body.espace-maintenance .table-toolbar,
+body.espace-maintenance .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -495,7 +504,8 @@ body.espace-maintenance .search-input-wrap input {
   padding-inline-start: 2.35rem;
 }
 
-body.espace-maintenance .table-toolbar select {
+body.espace-maintenance .table-toolbar select,
+body.espace-maintenance .toolbar select {
   inline-size: auto;
   min-inline-size: 11.2rem;
   flex: 0 1 12.5rem;
@@ -721,21 +731,24 @@ body.espace-maintenance .recap-icon-badge svg {
 }
 
 /* Liste definition fiche detail */
-body.espace-maintenance .detail-list {
+body.espace-maintenance .detail-list,
+body.espace-maintenance .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1rem 1.5rem;
   margin: 0;
 }
 
-body.espace-maintenance .detail-list dt {
+body.espace-maintenance .detail-list dt,
+body.espace-maintenance .facts dt {
   font-size: .75rem;
   text-transform: uppercase;
   letter-spacing: .07em;
   color: #7A695E;
 }
 
-body.espace-maintenance .detail-list dd {
+body.espace-maintenance .detail-list dd,
+body.espace-maintenance .facts dd {
   margin: .2rem 0 0;
   padding-block-end: .55rem;
   border-block-end: 1px solid #ECE1D3;
@@ -836,7 +849,8 @@ body.espace-maintenance .table-panel-header h2 {
   margin: 0;
 }
 
-body.espace-maintenance .table-wrapper {
+body.espace-maintenance .table-wrapper,
+body.espace-maintenance .table-scroll {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
@@ -889,7 +903,8 @@ body.espace-maintenance th.col-action {
   white-space: nowrap;
 }
 
-body.espace-maintenance .ref-code {
+body.espace-maintenance .ref-code,
+body.espace-maintenance .reference {
   font-family: Consolas, ui-monospace, monospace;
   font-weight: 700;
   color: #561820;
@@ -949,7 +964,8 @@ body.espace-maintenance .badge.archived {
   color: #5E4E43;
 }
 
-body.espace-maintenance .empty-state {
+body.espace-maintenance .empty-state,
+body.espace-maintenance .empty {
   padding: 2rem 1.4rem;
   text-align: center;
   color: #746359;

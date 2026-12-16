@@ -58,28 +58,28 @@
 		<article id="equipements" class="panel">
 			<div class="section-heading">
 				<h2>Équipements</h2>
-				<a th:href="@{/patrimoine/biens/{id}/equipements(id=${bien.id})}">Tout consulter</a>
+				<a class="button subtle btn-compact" th:href="@{/patrimoine/biens/{id}/equipements(id=${bien.id})}">Tout consulter</a>
 			</div>
 			<div th:replace="~{patrimoine/equipements/table :: table(${equipements},${bien},${gestionnaire})}"></div>
 		</article>
 		<article id="disponibilites" class="panel">
 			<div class="section-heading">
 				<h2>Périodes et disponibilités</h2>
-				<a th:href="@{/patrimoine/biens/{id}/disponibilites(id=${bien.id})}">Tout consulter</a>
+				<a class="button subtle btn-compact" th:href="@{/patrimoine/biens/{id}/disponibilites(id=${bien.id})}">Tout consulter</a>
 			</div>
 			<div th:replace="~{patrimoine/disponibilites/table :: table(${disponibilites},${bien},${gestionnaire})}"></div>
 		</article>
 		<article id="documents" class="panel">
 			<div class="section-heading">
 				<h2>Documents privés</h2>
-				<a th:href="@{/patrimoine/biens/{id}/documents(id=${bien.id})}">Tout consulter</a>
+				<a class="button subtle btn-compact" th:href="@{/patrimoine/biens/{id}/documents(id=${bien.id})}">Tout consulter</a>
 			</div>
 			<div th:replace="~{patrimoine/documents/table :: table(${documents},${bien},${gestionnaire})}"></div>
 		</article>
 		<article id="affectations" class="panel" th:if="${gestionnaire}">
 			<div class="section-heading">
 				<h2>Agents et historique</h2>
-				<a th:href="@{/patrimoine/biens/{id}/affectations(id=${bien.id})}">Gérer les affectations</a>
+				<a class="button subtle btn-compact" th:href="@{/patrimoine/biens/{id}/affectations(id=${bien.id})}">Gérer les affectations</a>
 			</div>
 			<div th:replace="~{patrimoine/affectations/table :: table(${affectations},${bien})}"></div>
 		</article>

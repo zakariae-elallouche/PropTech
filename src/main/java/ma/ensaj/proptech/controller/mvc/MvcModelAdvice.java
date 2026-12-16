@@ -1,5 +1,6 @@
 package ma.ensaj.proptech.controller.mvc;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import ma.ensaj.proptech.service.ProfilService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -15,7 +16,9 @@ public class MvcModelAdvice {
     private final ObjectProvider<ProfilService> profilProvider;
 
     @ModelAttribute
-    public void utilisateur(Authentication authentication, Model model) {
+    public void utilisateur(Authentication authentication, Model model, HttpServletRequest request) {
+        String chemin = request.getRequestURI().substring(request.getContextPath().length());
+        model.addAttribute("navigationCourante", chemin.startsWith("/patrimoine/") ? "patrimoine" : "dashboard");
         ProfilService profil = profilProvider.getIfAvailable();
         if (profil != null && authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof AnonymousAuthenticationToken)) {

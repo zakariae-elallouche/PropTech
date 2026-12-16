@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-	<div th:fragment="table(page,bien,gestionnaire)" class="table-scroll">
+	<div th:fragment="table(page,bien,gestionnaire)" class="table-scroll" tabindex="0" role="region" aria-label="Périodes d'indisponibilité du bien">
 		<table>
 			<caption class="sr-only">Périodes d'indisponibilité du bien</caption>
 			<thead>
@@ -27,7 +27,7 @@
 					</td>
 					<td th:if="${gestionnaire and bien.actif}">
 						<div class="actions">
-							<a th:href="@{/patrimoine/biens/{id}/disponibilites/{did}/modifier(id=${bien.id},did=${d.id})}">Modifier</a>
+							<a class="button subtle btn-compact" th:href="@{/patrimoine/biens/{id}/disponibilites/{did}/modifier(id=${bien.id},did=${d.id})}">Modifier</a>
 							<details>
 								<summary class="text-danger">Supprimer</summary>
 								<form th:action="@{/patrimoine/biens/{id}/disponibilites/{did}/supprimer(id=${bien.id},did=${d.id})}" method="post">

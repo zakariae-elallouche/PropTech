@@ -13,17 +13,17 @@
 			</div>
 			<a th:if="${gestionnaire}" class="button primary" th:href="@{/patrimoine/biens/nouveau}">Ajouter un bien</a>
 		</div>
-		<form th:action="@{/patrimoine/biens}" method="get" class="toolbar">
-			<label for="statut">Afficher</label>
-			<select id="statut" name="statut">
-				<option value="ACTIFS" th:selected="${statut.name() == 'ACTIFS'}">Biens actifs</option>
-				<option value="ARCHIVES" th:selected="${statut.name() == 'ARCHIVES'}">Biens archivés</option>
-				<option value="TOUS" th:selected="${statut.name() == 'TOUS'}">Tous les biens autorisés</option>
-			</select>
-			<button class="button subtle">Filtrer</button>
-		</form>
 		<div class="panel table-panel">
-			<div class="table-scroll">
+			<form th:action="@{/patrimoine/biens}" method="get" class="toolbar">
+				<label for="statut">Afficher</label>
+				<select id="statut" name="statut">
+					<option value="ACTIFS" th:selected="${statut.name() == 'ACTIFS'}">Biens actifs</option>
+					<option value="ARCHIVES" th:selected="${statut.name() == 'ARCHIVES'}">Biens archivés</option>
+					<option value="TOUS" th:selected="${statut.name() == 'TOUS'}">Tous les biens autorisés</option>
+				</select>
+				<button class="button subtle">Filtrer</button>
+			</form>
+			<div class="table-scroll" tabindex="0" role="region" aria-label="Liste des biens immobiliers">
 				<table>
 					<caption class="sr-only">Biens immobiliers autorisés</caption>
 					<thead>
@@ -62,7 +62,7 @@
 								></span>
 							</td>
 							<td>
-								<a th:href="@{/patrimoine/biens/{id}(id=${ligne.bien.id})}">Consulter</a>
+								<a class="button subtle btn-compact" th:href="@{/patrimoine/biens/{id}(id=${ligne.bien.id})}">Consulter</a>
 							</td>
 						</tr>
 						<tr th:if="${biens.empty}">
