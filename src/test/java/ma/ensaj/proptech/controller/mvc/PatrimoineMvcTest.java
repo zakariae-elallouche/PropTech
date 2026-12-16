@@ -90,6 +90,10 @@ class PatrimoineMvcTest {
     @ValueSource(strings = {"/login","/register"})
     void shouldRenderPublicPagesWithCsrf(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(containsString("name=\"_csrf\"")))
+            .andExpect(content().string(containsString("href=\"/css/proptech-signature.css\"")))
+            .andExpect(content().string(containsString("href=\"/images/branding/favicon.png\"")))
+            .andExpect(content().string(containsString("<main class=\"signature-auth\">")))
+            .andExpect(content().string(containsString("src=\"/images/branding/proptech-ivoire.png\"")))
             .andExpect(content().string(not(containsString("localStorage"))));
     }
 
@@ -161,7 +165,20 @@ class PatrimoineMvcTest {
     void shouldActuallyRenderEveryMvcPage(String path) throws Exception {
         mvc.perform(get(path).with(user("manager@example.com").roles("GESTIONNAIRE")))
             .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+            .andExpect(content().string(matchesPattern("(?s).*href=\"/css/proptech.css\".*href=\"/css/proptech-signature.css\".*</head>.*")))
+            .andExpect(content().string(containsString("href=\"/images/branding/favicon.png\"")))
+            .andExpect(content().string(containsString("src=\"/images/branding/proptech-ivoire.png\"")))
+            .andExpect(content().string(not(containsString("À venir dans votre espace"))))
             .andExpect(content().string(containsString("PropTech")));
+    }
+
+    @Test
+    void shouldRenderAccessDeniedWithSharedThemeAndBranding() throws Exception {
+        mvc.perform(get("/access-denied").with(user("manager@example.com").roles("GESTIONNAIRE")))
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(containsString("href=\"/css/proptech-signature.css\"")))
+            .andExpect(content().string(containsString("href=\"/images/branding/favicon.png\"")))
+            .andExpect(content().string(containsString("src=\"/images/branding/proptech.png\"")));
     }
 
     @Test

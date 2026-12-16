@@ -4,7 +4,9 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title th:text="${title + ' · PropTech'}">PropTech</title>
+		<link th:replace="~{fragments/branding :: favicon}">
 		<link rel="stylesheet" th:href="@{/css/proptech.css}">
+		<link rel="stylesheet" th:href="@{/css/proptech-signature.css}">
 		<script th:src="@{/js/proptech.js}" defer></script>
 	</head>
 </html>

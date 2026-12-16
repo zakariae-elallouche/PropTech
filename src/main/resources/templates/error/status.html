@@ -3,9 +3,7 @@
 	<head th:replace="~{fragments/head :: head('Une action est nécessaire')}"></head>
 	<body class="error-body">
 		<main class="error-panel">
-			<a class="brand" th:href="@{/dashboard}">
-				<span class="brand-mark" aria-hidden="true">P</span> PropTech
-			</a>
+			<a th:replace="~{fragments/branding :: logo('accueil')}"></a>
 			<p class="error-code" th:text="${code}"></p>
 			<h1>L'opération n'a pas abouti</h1>
 			<p th:text="${message}"></p>

@@ -521,3 +521,32 @@ main.container label { font-size:1rem; }
   .logo-accueil { width:3.25rem; }
   .pt-landing header { padding-block:.75rem; }
 }
+
+/* Member 1: keep the structural layout, share the Signature visual language. */
+.sidebar .logo-navigation { width:100%; max-width:14rem; padding:.45rem .35rem; }
+.sidebar .navigation { margin-top:2rem; }
+.sidebar .navigation a { display:block; min-height:44px; font-size:1rem; }
+.sidebar .navigation a[aria-current='page']:hover { background:var(--cream); color:var(--burgundy); }
+.app .workspace { min-width:0; }
+.app main#contenu { font-size:1.06rem; }
+.app .panel h2 { font:400 1.65rem/1.25 Georgia,serif; }
+.app .metric { min-width:0; border-top:3px solid var(--burgundy); }
+.app .metric strong { font:400 3.25rem/1.1 Georgia,serif; color:var(--burgundy); }
+.app .toolbar,.app .form-actions { flex-wrap:wrap; }
+.app .toolbar select { max-width:100%; }
+.app .section-nav a { padding:.45rem .8rem; border:1px solid var(--line); border-radius:.55rem; background:var(--surface); text-decoration:none; }
+.app .section-nav a:hover { background:var(--cream); }
+.error-panel { min-width:0; width:100%; overflow-wrap:anywhere; }
+.error-panel .logo-accueil { width:12rem; max-width:100%; margin-bottom:2rem; }
+.signature-auth .field-error:empty { display:none; }
+@media(min-width:1101px) {
+  .app .sidebar { width:17rem; }
+  .app .workspace { margin-left:17rem; }
+}
+@media(max-width:760px) {
+  .sidebar .logo-navigation { width:12rem; }
+  .sidebar .navigation { margin-top:1rem; }
+  .app main#contenu { font-size:1rem; }
+  .app .form-actions { flex-direction:column; }
+  .app .button { white-space:normal; text-align:center; }
+}

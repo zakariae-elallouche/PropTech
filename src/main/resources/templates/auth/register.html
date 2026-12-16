@@ -1,18 +1,17 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 	<head th:replace="~{fragments/head :: head('Inscription')}"></head>
-	<body class="auth-body">
-		<main class="auth-layout">
-			<div class="auth-intro">
-				<a class="brand" th:href="@{/login}">
-					<span class="brand-mark" aria-hidden="true">P</span> PropTech
-				</a>
-				<h1>Votre prochain<br>chapitre commence ici.</h1>
+	<body>
+		<main class="signature-auth">
+			<section class="signature-intro photo-connexion">
+				<a th:replace="~{fragments/branding :: logo('connexion')}"></a>
+				<h1>Votre prochain<br><em>chapitre commence ici.</em></h1>
 				<p>Créez votre compte candidat. Les accès internes sont attribués par un responsable habilité.</p>
-			</div>
-			<section class="auth-panel" aria-labelledby="titre">
-				<p class="muted">Un accès personnel et sécurisé</p>
+			</section>
+			<section class="signature-form" aria-labelledby="titre">
+				<p class="eyebrow">Espace sécurisé · Signature Architecture</p>
 				<h2 id="titre">Créer un compte</h2>
+				<p class="muted">Un accès personnel et sécurisé à votre espace immobilier.</p>
 				<form th:action="@{/register}" th:object="${form}" method="post" class="form-stack">
 					<div class="alert danger" role="alert" th:if="${#fields.hasErrors('*')}">
 						Vérifiez les champs indiqués ci-dessous.
@@ -41,9 +40,10 @@
 					>
 					<small id="password-help">12 à 64 caractères, dans la limite de 72 octets UTF-8.</small>
 					<span id="password-error" class="field-error" th:errors="*{password}"></span>
-					<button class="button primary" type="submit">Créer mon compte</button>
+					<button class="signature-action" type="submit">Créer mon compte ↗</button>
 				</form>
 				<p class="muted">Déjà inscrit ? <a th:href="@{/login}">Se connecter</a></p>
+				<a class="signature-back" th:href="@{/}">← Revenir à l'accueil</a>
 			</section>
 		</main>
 	</body>
