@@ -34,7 +34,7 @@ public interface ChallengeOtpRepository
             String action,
             Long versionContratId
         );
-    
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM ChallengeOtp c WHERE c.id = :id")
     Optional<ChallengeOtp> findByIdForUpdate(

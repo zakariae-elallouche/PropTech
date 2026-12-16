@@ -74,7 +74,7 @@ class PaymentCallbackControllerTest {
 
     @MockitoBean
     private ClientRegistrationRepository clientRegistrationRepository;
-    
+
     @MockitoBean
     private ProfilService profilService;
 

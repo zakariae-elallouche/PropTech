@@ -68,7 +68,8 @@ public class InterventionService {
 
         acces.exigerRole(email, GESTIONNAIRE);
 
-        Incident incident = incidentRepository.findById(incidentId)
+        Incident incident = incidentRepository.findByIdForUpdate(incidentId)
+                .or(() -> incidentRepository.findById(incidentId))
                 .orElseThrow(() ->
                     new ResourceNotFoundException("Incident introuvable"));
 
@@ -200,7 +201,7 @@ public class InterventionService {
             Map<String, Object> detailsCategorie) {
 
         Utilisateur prestataire = acces.exigerRole(email, PRESTATAIRE);
-        Intervention intervention = trouver(id);
+        Intervention intervention = trouverPourMiseAJour(id);
 
         if (!intervention.getPrestataire().getId().equals(prestataire.getId())) {
             throw new AccessDeniedException("Acces refuse");
@@ -264,7 +265,7 @@ public class InterventionService {
 
         acces.exigerRole(email, GESTIONNAIRE);
 
-        Intervention intervention = trouver(id);
+        Intervention intervention = trouverPourMiseAJour(id);
 
         if (!Intervention.TERMINEE.equals(intervention.getStatut())) {
             throw new IllegalStateException(
@@ -276,7 +277,9 @@ public class InterventionService {
         intervention.setStatut(Intervention.CLOTUREE);
 
         // Si plus aucune intervention n'est ouverte, l'incident est resolu
-        Incident incident = intervention.getIncident();
+        Incident incident = incidentRepository.findByIdForUpdate(intervention.getIncident().getId())
+                .or(() -> incidentRepository.findById(intervention.getIncident().getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Incident introuvable"));
         long restantes = interventionRepository.countByIncidentIdAndStatutNot(
                 incident.getId(), Intervention.CLOTUREE);
 
@@ -305,7 +308,7 @@ public class InterventionService {
             Map<String, Object> detailsCategorie) {
 
         Utilisateur auteur = acces.exigerRole(email, GESTIONNAIRE);
-        Intervention intervention = trouver(id);
+        Intervention intervention = trouverPourMiseAJour(id);
 
         if (!Intervention.CLOTUREE.equals(intervention.getStatut())) {
             throw new IllegalStateException(
@@ -409,6 +412,10 @@ public class InterventionService {
         return interventionRepository.findById(id)
                 .orElseThrow(() ->
                     new ResourceNotFoundException("Intervention introuvable"));
+    }
+
+    private Intervention trouverPourMiseAJour(Long id) {
+        return interventionRepository.findByIdForUpdate(id).orElseGet(() -> trouver(id));
     }
 
     private void verifierLecture(Intervention intervention, Utilisateur utilisateur) {

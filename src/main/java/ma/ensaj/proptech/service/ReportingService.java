@@ -57,6 +57,7 @@ public class ReportingService {
             repository.biens(proprietaireId),
             repository.echeances(proprietaireId, d, f),
             repository.paiements(proprietaireId, d, f),
+            repository.paiementsConfirmes(proprietaireId, d, f),
             repository.biensOccupes(proprietaireId, d, f),
             repository.interventions(proprietaireId),
             d, f, aujourdhui);

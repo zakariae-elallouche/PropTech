@@ -16,12 +16,12 @@
 
     <header class="entete">
         <div>
-            <h1>Détail d'un incident <span th:text="'#INC-' + ${incident.id()}"></span></h1>
-            <p class="entete-sous-titre" th:text="${incident.categorie() + ' · ' + incident.bienReference()}"></p>
+            <h1>Détail d'un incident <span class="ref-code" th:text="'#INC-' + ${incident.id()}"></span></h1>
+            <p class="entete-sous-titre"><span th:text="#{${'categorie.' + incident.categorie()}}"></span> · <span class="ref-code" th:text="${incident.bienReference()}"></span></p>
         </div>
         <span class="badge"
               th:classappend="'statut-' + ${#strings.toLowerCase(incident.statut())}"
-              th:text="${incident.statut()}"></span>
+              th:text="#{${'statut.' + incident.statut()}}"></span>
     </header>
 
     <div class="layout-split">
@@ -33,10 +33,7 @@
                     </span>
                     <div>
                         <div class="dossier-title-row">
-                            <h2 th:text="'#INC-' + ${incident.id()}"></h2>
-                            <span class="badge"
-                                  th:classappend="'statut-' + ${#strings.toLowerCase(incident.statut())}"
-                                  th:text="${incident.statut()}"></span>
+                            <h2 class="ref-code" th:text="'#INC-' + ${incident.id()}"></h2>
                         </div>
                         <span class="muted" th:text="'Signalé le ' + ${#temporals.format(incident.dateSignalement(), 'dd/MM/yyyy HH:mm')}"></span>
                     </div>
@@ -57,14 +54,14 @@
                     </div>
                     <div>
                         <dt>Catégorie</dt>
-                        <dd th:text="${incident.categorie()}"></dd>
+                        <dd th:text="#{${'categorie.' + incident.categorie()}}"></dd>
                     </div>
                     <div>
                         <dt>Priorité</dt>
                         <dd>
                             <span class="badge"
                                   th:classappend="'priorite-' + ${#strings.toLowerCase(incident.priorite())}"
-                                  th:text="${incident.priorite()}"></span>
+                                  th:text="#{${'priorite.' + incident.priorite()}}"></span>
                         </dd>
                     </div>
                 </dl>
@@ -94,7 +91,7 @@
                             <td>
                                 <span class="badge"
                                       th:classappend="'statut-' + ${#strings.toLowerCase(it.statut())}"
-                                      th:text="${it.statut()}"></span>
+                                      th:text="#{${'statut.' + it.statut()}}"></span>
                             </td>
                             <td class="col-action">
                                 <a class="button subtle btn-compact" th:href="@{/interventions/{id}(id=${it.id()})}">Ouvrir</a>
@@ -108,49 +105,43 @@
 
         <aside class="stack">
             <section class="card recap-card">
-                <span class="rubrique">Synthèse du bien</span>
-                <h2 th:text="${incident.bienReference()}"></h2>
+                <h2>Informations du bien</h2>
                 <div class="recap-items">
                     <div class="recap-item">
-                        <span>Référence</span>
-                        <strong th:text="'#INC-' + ${incident.id()}"></strong>
+                        <span>Référence du bien</span>
+                        <strong class="ref-code" th:text="${incident.bienReference()}"></strong>
                     </div>
                     <div class="recap-item">
-                        <span>Statut actuel</span>
-                        <strong th:text="${incident.statut()}"></strong>
+                        <span>Catégorie du bien</span>
+                        <strong th:text="${incident.bienType()}"></strong>
                     </div>
-                    <div class="recap-item">
-                        <span>Priorité</span>
-                        <strong th:text="${incident.priorite()}"></strong>
-                    </div>
-                </div>
-                <div class="recap-media">
-                    <img th:src="@{/images/panorama.jpg}" alt="Illustration du bien immobilier">
                 </div>
             </section>
 
-            <section class="card" th:if="${gestionnaire}">
+            <section class="card action-maintenance-card" th:if="${gestionnaire}">
+                <h2>Actions sur l'incident</h2>
+                <div class="actions-maintenance-grid">
+                <div>
                 <h2>Classer l'incident</h2>
                 <form th:action="@{/incidents/{id}/classer(id=${incident.id()})}" method="post">
                     <div class="field">
                         <label for="categorie-classer">Catégorie</label>
                         <select id="categorie-classer" name="categorie">
-                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"
+                            <option th:each="c : ${categories}" th:value="${c}" th:text="#{${'categorie.' + c}}"
                                     th:selected="${c == incident.categorie()}"></option>
                         </select>
                     </div>
                     <div class="field">
                         <label for="priorite-classer">Priorité</label>
                         <select id="priorite-classer" name="priorite">
-                            <option th:each="p : ${priorites}" th:value="${p}" th:text="${p}"
+                            <option th:each="p : ${priorites}" th:value="${p}" th:text="#{${'priorite.' + p}}"
                                     th:selected="${p == incident.priorite()}"></option>
                         </select>
                     </div>
                     <button type="submit" class="button primary">Enregistrer le classement</button>
                 </form>
-            </section>
-
-            <section class="card" th:if="${gestionnaire}">
+                </div>
+                <div>
                 <h2>Affecter un prestataire</h2>
                 <form th:action="@{/incidents/{id}/affecter(id=${incident.id()})}" method="post">
                     <div class="field">
@@ -165,6 +156,8 @@
                     </div>
                     <button type="submit" class="button primary">Affecter</button>
                 </form>
+                </div>
+                </div>
             </section>
 
             <section class="card quiet" th:if="${gestionnaire and incident.statut() == 'RESOLU'}">

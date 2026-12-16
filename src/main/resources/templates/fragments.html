@@ -29,6 +29,24 @@
             Tableau de bord
         </a>
 
+        <a sec:authorize="hasAnyRole('GESTIONNAIRE','PROPRIETAIRE','LOCATAIRE')"
+           th:href="@{/contrats}"
+           th:attr="aria-current=${pageCourante == 'contrats' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6"/>
+            </svg>
+            Contrats
+        </a>
+
+        <a sec:authorize="hasAnyRole('GESTIONNAIRE','PROPRIETAIRE','LOCATAIRE')"
+           th:href="@{/echeances}"
+           th:attr="aria-current=${pageCourante == 'echeances' ? 'page' : null}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18v14H3zM3 10h18M8 2v4M16 2v4"/>
+            </svg>
+            Échéances
+        </a>
+
         <a sec:authorize="hasAnyRole('LOCATAIRE','GESTIONNAIRE')"
            th:href="@{/incidents}"
            th:attr="aria-current=${pageCourante == 'incidents' ? 'page' : null}">

@@ -19,13 +19,15 @@ import jakarta.validation.ConstraintViolationException;
 import ma.ensaj.proptech.controller.api.ContratApiController;
 import ma.ensaj.proptech.controller.api.EcheanceApiController;
 import ma.ensaj.proptech.controller.api.PaymentCallbackController;
+import ma.ensaj.proptech.controller.api.InterventionApiController;
 import ma.ensaj.proptech.dto.response.ApiErrorResponse;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 @RestControllerAdvice(assignableTypes = {
     PaymentCallbackController.class,
     ContratApiController.class,
-    EcheanceApiController.class
+    EcheanceApiController.class,
+    InterventionApiController.class
 })
 public class ApiExceptionHandler {
 
@@ -128,7 +130,8 @@ public class ApiExceptionHandler {
         PaiementInvalideException.class,
         ConflitContratException.class,
         TransitionStatutInvalideException.class,
-        EmailAlreadyExistsException.class
+        EmailAlreadyExistsException.class,
+        IllegalStateException.class
     })
     public ResponseEntity<ApiErrorResponse> handleConflict(
             RuntimeException ex,

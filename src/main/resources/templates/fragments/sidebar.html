@@ -7,9 +7,11 @@
 			<nav aria-label="Navigation principale">
 				<a th:href="@{/dashboard}">Vue d'ensemble</a>
 				<a th:if="${accesPatrimoine}" th:href="@{/patrimoine/biens}">Patrimoine immobilier</a>
-				<p class="nav-label">Découvrir</p>
-				<a th:href="@{/annonces/catalogue}">Catalogue des annonces</a>
-				<a th:href="@{/}">Accueil PropTech</a>
+				<a th:if="${utilisateur != null and (utilisateur.role == 'GESTIONNAIRE' or utilisateur.role == 'PROPRIETAIRE' or utilisateur.role == 'LOCATAIRE')}" th:href="@{/contrats}">Contrats</a>
+				<a th:if="${utilisateur != null and (utilisateur.role == 'GESTIONNAIRE' or utilisateur.role == 'PROPRIETAIRE' or utilisateur.role == 'LOCATAIRE')}" th:href="@{/echeances}">Échéances et paiements</a>
+				<p class="nav-label">À venir dans votre espace</p>
+				<span>Annonces et visites</span>
+				<span>Maintenance</span>
 			</nav>
 		</details>
 		<p class="sidebar-note">Un patrimoine organisé.<br>Un historique préservé.</p>

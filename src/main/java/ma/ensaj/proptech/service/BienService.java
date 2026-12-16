@@ -113,7 +113,7 @@ public class BienService {
                 "Bien introuvable : " + id
             ));
     }
-    
+
     // Modification d'un bien
     @Transactional
     public BienResponse update(
@@ -134,7 +134,7 @@ public class BienService {
 
         return bienMapper.toResponse(bien);
     }
-    
+
     @Transactional
     public void archiver(Long id) {
 

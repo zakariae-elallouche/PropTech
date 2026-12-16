@@ -27,11 +27,11 @@ public interface BienRepository extends JpaRepository<Bien, Long> {
         @Param("proprietaireId") Long proprietaireId, @Param("agentId") Long agentId, Pageable pageable);
 
     long countByActif(boolean actif);
-	
+
     @Query("select b from Bien b where b.actif = true and exists "
             + "(select a.id from AffectationAgentBien a where a.bien = b and a.agent.id = :agentId and a.actif = true)")
     Page<Bien> findAutorises(@Param("agentId") Long agentId, Pageable pageable);
-    
+
     boolean existsByReference(String reference);
 
     Optional<Bien> findByReference(String reference);
@@ -52,7 +52,7 @@ public interface BienRepository extends JpaRepository<Bien, Long> {
         Long id,
         Long proprietaireId
     );
-    
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Bien b WHERE b.id = :id")
     Optional<Bien> findByIdForUpdate(@Param("id") Long id);

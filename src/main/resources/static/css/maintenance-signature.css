@@ -901,7 +901,7 @@ body.espace-maintenance .badge {
   display: inline-block;
   padding: .28rem .72rem;
   border-radius: 999px;
-  font-size: .74rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: .03em;
   text-transform: uppercase;
@@ -975,4 +975,92 @@ body.espace-maintenance .chip {
   border-radius: 999px;
   font-size: .84rem;
   font-weight: 600;
+}
+
+/* Lisibilité et densité des écrans F6/F7. */
+body.espace-maintenance label,
+body.espace-maintenance th,
+body.espace-maintenance .kpi-label {
+  color: #49372e;
+  font-size: .8rem;
+  font-weight: 750;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+body.espace-maintenance :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #8a4b18;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fffcf8;
+}
+body.espace-maintenance tbody tr:hover { background: #f3e8d8; }
+body.espace-maintenance .button.subtle.btn-compact {
+  padding: .38rem .62rem;
+  border-color: #dfd3c4;
+  background: transparent;
+  color: #66554a;
+  font-size: .82rem;
+}
+body.espace-maintenance .email-cell {
+  display: block;
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.espace-maintenance .actions-maintenance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+}
+body.espace-maintenance .actions-maintenance-grid > div {
+  min-width: 0;
+  padding: .7rem;
+  border: 1px solid #e7dbcd;
+  border-radius: .7rem;
+}
+body.espace-maintenance .actions-maintenance-grid h2 { font-size: 1.1rem; }
+body.espace-maintenance .action-maintenance-card { padding: 1rem; }
+body.espace-maintenance .action-maintenance-card > h2 { margin: 0 0 .7rem; font-size: 1.1rem; }
+body.espace-maintenance .corrections-table-wrapper table { table-layout: fixed; }
+body.espace-maintenance .corrections-table-wrapper th { white-space: nowrap; }
+body.espace-maintenance .corrections-table-wrapper th:nth-child(1) { width: 10rem; }
+body.espace-maintenance .corrections-table-wrapper th:nth-child(2) { width: 13rem; }
+body.espace-maintenance .corrections-table-wrapper th:nth-child(3) { width: 14rem; }
+body.espace-maintenance .corrections-table-wrapper th:nth-child(4),
+body.espace-maintenance .corrections-table-wrapper th:nth-child(5) { width: 22rem; }
+body.espace-maintenance .corrections-table-wrapper td { overflow-wrap: anywhere; }
+body.espace-maintenance .reporting-header {
+  display: grid;
+  grid-template-columns: minmax(15rem, .9fr) minmax(25rem, 1.3fr);
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: .75rem;
+  padding: 1rem 1.2rem;
+}
+body.espace-maintenance .reporting-heading h1 { margin: 0; font-size: clamp(1.45rem, 2vw, 2rem); }
+body.espace-maintenance .reporting-heading .entete-sous-titre { margin: .25rem 0; }
+body.espace-maintenance .reporting-meta { display: flex; align-items: center; gap: .75rem; font-size: .86rem; }
+body.espace-maintenance .reporting-filters {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(9rem, 1fr) auto;
+  align-items: end;
+  gap: .6rem;
+  margin: 0;
+  padding: 0;
+}
+body.espace-maintenance .reporting-filters .field { margin: 0; }
+body.espace-maintenance .reporting-filters .field label { margin-bottom: .2rem; }
+body.espace-maintenance .reporting-filters .filtre-note { grid-column: 1 / -1; margin: 0; font-size: .8rem; }
+body.espace-maintenance .indicateurs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+body.espace-maintenance .indicateurs .card { padding: 1rem; }
+body.espace-maintenance .indicateurs .card strong { font-size: 1.45rem; }
+body.espace-maintenance .charts-grid { gap: .9rem; }
+body.espace-maintenance .badge.statut-clos,
+body.espace-maintenance .badge.statut-fermee { background: #efe9e1; color: #49372e; }
+@media (max-width: 760px) {
+  body.espace-maintenance .indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.espace-maintenance .actions-maintenance-grid { grid-template-columns: 1fr; }
+  body.espace-maintenance .reporting-header { grid-template-columns: 1fr; align-items: start; }
+  body.espace-maintenance .reporting-filters { grid-template-columns: 1fr 1fr; }
+  body.espace-maintenance .reporting-filters .filtre-actions { grid-column: 1 / -1; }
 }
